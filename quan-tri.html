@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>AC Hunter · Quản trị</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--fg:#1d2127;--mut:#737a85;--line:#e3e6ea;--blue:#2451d6;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#15181d;--card:#1d2127;--fg:#e8eaed;--mut:#9aa1ac;--line:#333943;--blue:#7fa2ff;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.4 system-ui,sans-serif}
+main{max-width:760px;margin:auto;padding:16px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px;margin-bottom:12px}
+input,button{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:6px 10px;min-width:0}
+button{cursor:pointer}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.row b{flex:1}
+small{color:var(--mut)}
+#status{font-weight:700;position:sticky;bottom:0;background:var(--bg);padding:8px 0}
+</style>
+</head>
+<body>
+<main>
+<h2>Quản trị team</h2>
+<div class="box">
+  <b>1. Kết nối GitHub</b>
+  <div class="g"><input id="repo" placeholder="chủ-sở-hữu/tên-repo"><input id="token" type="password" placeholder="Token GitHub" autocomplete="off"></div>
+  <p><small>Token dạng fine-grained, chỉ chọn đúng repo này, quyền Contents: Read and write. Token chỉ được giữ trong tab đang mở.</small></p>
+  <button id="connect">Tải danh sách mới nhất</button>
+</div>
+<b>2. Các team</b>
+<div id="teams"></div>
+<div class="row"><button id="add">+ Thêm team</button><button id="save">💾 Lưu lên web</button><button id="download">Tải file members.js</button></div>
+<div id="status" role="status"></div>
+</main>
+<script src="config/members.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const say=s=>$('status').textContent=s;
+const todayVN=()=>new Date(Date.now()+252e5).toISOString().slice(0,10);
+async function pw(p,salt){const e=new TextEncoder(),k=await crypto.subtle.importKey("raw",e.encode(p),"PBKDF2",false,["deriveBits"]);return [...new Uint8Array(await crypto.subtle.deriveBits({name:"PBKDF2",salt:e.encode(salt),iterations:1e5,hash:"SHA-256"},k,256))].map(b=>b.toString(16).padStart(2,"0")).join("")}
+
+let teams=[],sha=null,dirty=false;
+// pass: mật khẩu mới đang nhập (chỉ nằm trong bộ nhớ, không bao giờ được lưu)
+const setTeams=list=>{teams=structuredClone(list);dirty=false;draw()};
+
+function draw(){
+  $('teams').innerHTML=teams.map((t,i)=>`<div class="box" data-t="${i}">
+<div class="row"><b>Team ${i+1}</b><small>tính sao từ ${esc(t.start)}</small><button data-del>Xoá team</button></div>
+<div class="g"><input data-name placeholder="Tên team" value="${esc(t.name)}"></div>
+${t.members.map((m,j)=>`<div class="g" data-m="${j}"><input data-handle placeholder="Handle Codeforces ${j+1}" value="${esc(m.handle)}" autocomplete="off"><input data-pass type="password" placeholder="${m.hash?'Để trống = giữ mật khẩu cũ':'Mật khẩu mới'}" value="${esc(m.pass||'')}" autocomplete="new-password"></div>`).join('')}
+</div>`).join('')||'<p>Chưa có team nào.</p>';
+}
+
+$('teams').oninput=e=>{
+  const t=teams[e.target.closest('[data-t]').dataset.t],m=t.members[e.target.closest('[data-m]')?.dataset.m],v=e.target.value;
+  if(e.target.matches('[data-name]'))t.name=v;else if(e.target.matches('[data-handle]'))m.handle=v.trim();else m.pass=v;
+  dirty=true;
+};
+$('teams').onclick=e=>{
+  if(!e.target.matches('[data-del]'))return;
+  const i=+e.target.closest('[data-t]').dataset.t;
+  if(confirm('Xoá '+(teams[i].name||'team này')+'?')){teams.splice(i,1);dirty=true;draw()}
+};
+$('add').onclick=()=>{teams.push({name:'Team '+(teams.length+1),start:todayVN(),members:[0,1,2].map(()=>({handle:''}))});dirty=true;draw()};
+
+// Kiểm tra dữ liệu rồi tạo nội dung file members.js
+async function build(){
+  const all=teams.flatMap(t=>t.members),seen=new Set();
+  for(const m of all){
+    if(!m.handle)throw Error('Còn ô handle bỏ trống.');
+    const k=m.handle.toLowerCase();
+    if(seen.has(k))throw Error('Handle '+m.handle+' bị trùng (mỗi người chỉ ở một team).');
+    seen.add(k);
+    if(!m.hash&&!m.pass)throw Error(m.handle+' chưa có mật khẩu.');
+  }
+  say('Đang kiểm tra handle trên Codeforces…');
+  if(all.length){
+    const d=await (await fetch('https://codeforces.com/api/user.info?handles='+all.map(m=>encodeURIComponent(m.handle)).join(';'))).json();
+    if(d.status!=='OK')throw Error(d.comment);
+  }
+  const out=[];
+  for(const t of teams){
+    const members=[];
+    for(const m of t.members){
+      let {salt,hash}=m;
+      if(m.pass){salt=crypto.randomUUID();hash=await pw(m.pass,salt)}
+      members.push({handle:m.handle,salt,hash});
+    }
+    out.push({name:t.name.trim()||'Team',start:t.start,members});
+  }
+  return {out,text:'// Quản lý team bằng trang quan-tri.html\nwindow.CONFIG='+JSON.stringify({teams:out},null,1)+';\n'};
+}
+
+async function github(method,body){
+  const repo=$('repo').value.trim(),token=$('token').value.trim();
+  if(!/^[\w.-]+\/[\w.-]+$/.test(repo)||!token)throw Error('Cần nhập repo (chủ/tên) và token.');
+  const res=await fetch('https://api.github.com/repos/'+repo+'/contents/config/members.js'+(method==='GET'?'?ref=main':''),
+    {method,cache:'no-store',headers:{Authorization:'Bearer '+token,Accept:'application/vnd.github+json'},body:body&&JSON.stringify(body)});
+  const d=await res.json().catch(()=>({}));
+  if(res.status===409)throw Error('File trên GitHub vừa bị thay đổi. Hãy tải danh sách mới nhất rồi sửa lại.');
+  if(!res.ok)throw Error('GitHub '+res.status+': '+(d.message||''));
+  return d;
+}
+const toB64=s=>btoa(String.fromCharCode(...new TextEncoder().encode(s)));
+const fromB64=s=>new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\s/g,'')),c=>c.charCodeAt(0)));
+
+const run=(id,fn)=>$(id).onclick=async()=>{$(id).disabled=true;try{await fn()}catch(e){say('Lỗi: '+e.message)}$(id).disabled=false};
+run('connect',async()=>{
+  if(dirty&&!confirm('Bỏ các thay đổi chưa lưu?'))return;
+  say('Đang tải…');
+  const d=await github('GET'),s=fromB64(d.content);
+  setTeams(JSON.parse(s.slice(s.indexOf('{'),s.lastIndexOf('}')+1)).teams);
+  sha=d.sha;
+  try{sessionStorage.setItem('gh',JSON.stringify([$('repo').value,$('token').value]))}catch{}
+  say('Đã tải '+teams.length+' team.');
+});
+run('save',async()=>{
+  if(!sha)throw Error('Bấm "Tải danh sách mới nhất" trước khi lưu.');
+  const {out,text}=await build();
+  say('Đang lưu…');
+  const d=await github('PUT',{message:'Cập nhật team',content:toB64(text),sha,branch:'main'});
+  sha=d.content.sha;setTeams(out);
+  say('Đã lưu. Web cập nhật sau vài phút.');
+});
+run('download',async()=>{
+  const {out,text}=await build();
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'text/javascript'}));a.download='members.js';a.click();
+  setTeams(out);say('Đã tải file. Chép đè vào config/members.js trong repo.');
+});
+
+addEventListener('beforeunload',e=>{if(dirty)e.preventDefault()});
+// đoán repo từ địa chỉ GitHub Pages
+if(location.hostname.endsWith('.github.io'))$('repo').value=location.hostname.split('.')[0]+'/'+(location.pathname.split('/').filter(Boolean).filter(x=>!x.endsWith('.html'))[0]||location.hostname);
+try{const g=JSON.parse(sessionStorage.getItem('gh'));if(g){$('repo').value=g[0];$('token').value=g[1]}}catch{}
+setTeams(window.CONFIG?.teams||[]);
+</script>
+</body>
+</html>

@@ -128,7 +128,7 @@ const R=Array.from({length:28},(_,i)=>800+i*100);
 const color=r=>!r?'#fff':r<1200?'#d0d0d0':r<1400?'#82ff82':r<1600?'#84dfc1':r<1900?'#b0b1ff':r<2100?'#ff94ff':r<2300?'#ffd194':r<2400?'#ffc168':r<2600?'#ff8585':r<3000?'#ff4b4b':'#b11b1b';
 const COL=['#3f8f5b','#c0558a','#4a6fc4','#c27c2c','#7b5bb5'];
 const SLOTS=[0,1,2];
-const CFG=window.CONFIG;let me=0,ACS=[],SET=[],sel=new Set(),tags=new Set(),tab="list",weakFirst=false,by="score";
+let CFG=null,me=0,ACS=[],SET=[],sel=new Set(),tags=new Set(),tab="list",weakFirst=false,by="score";
 let view=-1,team=[],probs=[],contests={},lo=800,hi=3500,need=0,page=0,asc=false,busy=false,last=0;
 
 async function api(method,params,tries=3){
@@ -488,11 +488,12 @@ $('tagon').onclick=e=>{const g=e.target.dataset.g;if(g){tags.delete(g);page=0;re
 $('mode').onchange=()=>{page=0;render()};
 $('p-tag').onclick=e=>{if(e.target.id==='order'){weakFirst=!weakFirst;showTags()}else if(e.target.id==='by'){by=by==='score'?'power':'score';showTags()}else{const r=e.target.closest('[data-g]');if(r){e.preventDefault();tags=new Set([r.dataset.g]);page=0;show('list');render()}}};
 function enter(hash){
-  me=CFG.members.findIndex(m=>m.hash===hash);const ok=me>=0;
+  CFG=window.CONFIG.teams.find(t=>t.members.some(m=>m.hash===hash))||null;
+  me=CFG?CFG.members.findIndex(m=>m.hash===hash):-1;const ok=me>=0;
   $('login').hidden=ok;document.querySelector('main').hidden=!ok;
   if(ok){save('session',hash);chart();render();show('list');update()}
 }
-$('login').onsubmit=async e=>{e.preventDefault();const m=CFG.members.find(m=>m.handle.toLowerCase()===$('lu').value.trim().toLowerCase()),h=m&&await pw($('lp').value,m.salt);if(m&&h===m.hash)enter(h);else $('lerr').textContent='Sai tên đăng nhập hoặc mật khẩu.'};
+$('login').onsubmit=async e=>{e.preventDefault();const m=window.CONFIG.teams.flatMap(t=>t.members).find(m=>m.handle.toLowerCase()===$('lu').value.trim().toLowerCase()),h=m&&await pw($('lp').value,m.salt);if(m&&h===m.hash)enter(h);else $('lerr').textContent='Sai tên đăng nhập hoặc mật khẩu.'};
 $('out').onclick=()=>{save('session','');location.reload()};
 $('p-task').onclick=e=>{const b=e.target.closest('[data-s]');if(b){const k=refKey(today());save(k,[...load(k,[]),{s:+b.dataset.s,k:b.dataset.k}]);showTasks()}};
 $('p-rank').onclick=e=>{const b=e.target.closest('[data-h]');if(b){location.hash='u-'+b.dataset.h;scrollTo(0,0)}};
