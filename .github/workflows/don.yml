@@ -1,0 +1,16 @@
+name: Dọn deployments
+on: workflow_dispatch
+permissions: {deployments: write}
+jobs:
+  don:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      R: ${{ github.repository }}
+    steps:
+      - run: |
+          gh api --paginate "repos/$R/deployments?per_page=100" --jq '.[].id' > ids
+          tail -n +2 ids | while read id; do
+            gh api -X POST "repos/$R/deployments/$id/statuses" -f state=inactive --silent
+            gh api -X DELETE "repos/$R/deployments/$id" --silent
+          done
