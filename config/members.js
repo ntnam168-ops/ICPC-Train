@@ -28,18 +28,18 @@ window.CONFIG={
    "members": [
     {
      "handle": "tuyen.n.v",
-     "salt": "9eaac592-a09a-4d23-b971-703b430d2a34",
-     "hash": "33005f6f45c0a0becb88b9db31cf8613d31d99e8a44aed69c5fe2c0ec7641733"
+     "salt": "ead51496-c85e-4df7-af13-1f4cdb472feb",
+     "hash": "c57cb638ffa2ff1c66492558b7fac6459fc8fe5059c9936f5004d9ed23659624"
     },
     {
      "handle": "nomious",
-     "salt": "49da4e6b-95aa-4816-88de-6bfe315870e9",
-     "hash": "1e3fce2fe962ae867ee7c781d952563adb63dea553cc3b63e7f95a32cccb155d"
+     "salt": "5c74b384-6d7f-4be3-a7e8-df3f61dec9ea",
+     "hash": "0dad545446452bd62975191b0b7a21c830e350d72abe57504800dabbb5e7c31e"
     },
     {
      "handle": "kubo36",
-     "salt": "54717c44-3d3a-4963-bc8b-93d1c3b4cffd",
-     "hash": "2966ae0dcb1717572541b188cd7d470bcdeaaf13cd1e62d8a64d8a156031cd33"
+     "salt": "16e4fb6b-867a-4d60-966d-ea26d7fa44f5",
+     "hash": "bb2aaba08c9713e5393fa25564cdb13658d2ede856df25910d3fc453bc63a2c1"
     }
    ]
   }
