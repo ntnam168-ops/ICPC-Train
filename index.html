@@ -80,7 +80,7 @@ td:first-child{border-left:4px solid var(--c)}
 .pick{text-align:center;padding:16px 0;font-size:20px;font-weight:700;min-height:100px}
 .place{width:39px;text-align:center;font-size:24px;font-weight:700;color:var(--mut)}
 #login{max-width:320px;margin:15vh auto;display:grid;gap:10px}nav button{font-weight:700}.t{display:inline-block;border:1px solid var(--line);border-radius:10px;padding:0 7px;margin:1px;font-size:12px;background:var(--card)}.who{opacity:.3}.who.on{opacity:1;background:none;outline:2px solid var(--fg)}.who{background:none;border:0;padding:2px;border-radius:50%}.g3{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-bottom:12px}progress{width:100%;height:14px}
-#p-tag tr:nth-child(odd) td{background:var(--card)}#p-tag tr:nth-child(even) td{background:color-mix(in srgb,var(--fg) 8%,var(--card))}
+
 .day{text-align:center;padding:20px 12px}.day h3{font-size:20px}.day.done{background:color-mix(in srgb,#2ea44f 30%,var(--card));border-color:#2ea44f}
 #p-task h2{text-align:center;margin:8px 0}#p-rank .rk{background:var(--card)}
 .mem{display:inline-flex;align-items:center;gap:10px;margin-right:48px}.mem small{margin-left:8px;font-size:14px;word-spacing:8px}
@@ -108,6 +108,32 @@ td:first-child{border-left:4px solid var(--c)}
 @keyframes bq-g2{50%{box-shadow:0 0 18px 4px #35b6ffaa}}
 @keyframes bq-g3{0%,100%{box-shadow:0 0 8px 2px #ff5a00}50%{box-shadow:0 0 24px 7px #ff2bd0aa}}
 @keyframes bq-tw{50%{transform:scale(1.8) rotate(90deg);opacity:.2}}
+/* chủ đề */
+.tp-h{font-size:22px;margin:8px 0 12px}
+.tp{display:grid;grid-template-columns:28px 40px minmax(0,220px) 60px minmax(0,1fr) 70px;align-items:center;gap:16px;width:100%;margin-top:12px;padding:14px 18px;border-radius:12px;text-align:left;white-space:normal}
+.tp>b:first-child{color:var(--mut);font-size:16px}
+.tp .ic{width:40px;height:40px;border-radius:10px;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 25%,var(--card))}
+.tp .ic svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tp .nm{font-size:17px;font-weight:700}.tp small{display:block;color:var(--mut);font-size:12px;font-weight:400}
+.tp .pw{background:var(--c);color:#111;border-radius:6px;text-align:center;padding:2px 0;font:700 13px ui-monospace,monospace}
+.tp .tr{height:12px;border-radius:99px;background:var(--line)}.tp .tr i{display:block;height:100%;border-radius:99px;background:var(--c)}
+.tp>b:last-child{text-align:right;font-size:17px}
+@media(max-width:600px){.tp{grid-template-columns:20px 40px minmax(0,1fr) 56px 60px;gap:10px;padding:10px}.tp .tr{grid-row:2;grid-column:3/-1}}
+/* bảng xếp hạng */
+.lb{border-radius:12px;padding:28px 20px 0;color:#fff;text-align:center;background:radial-gradient(circle at 50% 0,#4b2a80,#1d1638 55%,#15112a)}
+.lb h2{margin:0;font-size:36px;color:#ffd54a;text-shadow:0 0 18px #ffb30099}.lb>p{color:#c9c2e8;margin:6px 0 24px}
+.pods{display:flex;justify-content:center;align-items:flex-end;gap:24px}
+.lb .pd{--m:#dbe4ff;--t:#323f78;order:1;flex:0 1 300px;min-width:0;display:flex;flex-direction:column;align-items:center;gap:8px;padding:0 10px 12px;min-height:390px;white-space:normal;color:#fff;border:2px solid var(--m);border-bottom:0;border-radius:18px 18px 0 0;background:linear-gradient(var(--t),#1a1431);margin-top:95px}
+.lb .pd.p1{--m:#ffd54a;--t:#7a3f16;order:2;flex-basis:350px;min-height:460px}
+.lb .pd.p3{--m:#ffa05c;--t:#6b3038;order:3;min-height:350px}
+.pd .top{display:flex;flex-direction:column;align-items:center;margin-top:-95px}
+.pd .top svg{width:44px;height:34px;fill:var(--m)}
+.pd .av{width:104px;height:104px;border-width:5px!important;box-shadow:0 0 18px var(--m)}.pd.p1 .av{width:132px;height:132px}
+.pd .nm{font-size:24px;font-weight:700;overflow-wrap:anywhere}.pd .sc{font-size:38px;font-weight:800;color:var(--m);text-shadow:0 0 14px color-mix(in srgb,var(--m) 60%,transparent)}.pd.p1 .sc{font-size:50px}
+.pd .chips span{display:inline-block;margin:2px;padding:3px 10px;border-radius:99px;background:#ffffff1f;font-size:12px}
+.pd small{color:#c9c2e8;font-size:12px}.pd .big{margin-top:auto;font-size:64px;font-weight:800;line-height:1;color:var(--m)}
+.lb .rest{padding:8px 0 16px;color:var(--fg)}
+@media(max-width:700px){.pods{flex-direction:column;align-items:stretch;gap:0;padding-bottom:16px}.lb .pd,.lb .pd.p1,.lb .pd.p3{order:0;flex:none;min-height:0}.pd .big{font-size:40px}}
 /* nhiệm vụ tuần */
 .tw{font-family:"Be Vietnam Pro",system-ui,sans-serif;padding:16px 28px 24px}
 .tw .mono,.tw .rt,.tw .tg,.tw .new{font-family:"JetBrains Mono",ui-monospace,monospace}
@@ -116,7 +142,7 @@ td:first-child{border-left:4px solid var(--c)}
 #p-task h2.tw-title{font-family:"Be Vietnam Pro",system-ui,sans-serif;font-size:26px;margin:28px 0 14px}
 .tw-cd{color:var(--mut)}.tw-cd b{color:var(--fg);font-size:18px;margin-left:6px}
 .tw-score{color:var(--mut);font-size:16px;font-weight:700}.tw-score b{color:var(--fg);font-size:28px;margin-right:6px}
-.tw-bar{display:flex;height:22px;border-radius:11px;overflow:hidden;background:var(--line);margin:22px 0 0}.tw-bar i{display:block;height:100%}
+.tw-bar{display:flex;gap:4px;height:16px;margin:22px 0 0}.tw-bar i{display:block;flex:0 1 auto;min-width:16px;border-radius:99px}.tw-bar i.rest{flex:1;min-width:0;background:var(--line)}
 .tw-rest{margin-left:auto;color:var(--mut)}
 .tw-mem,.tw-legend{display:flex;flex-wrap:wrap;align-items:center;gap:10px 24px;margin-top:22px}
 .tw-legend{color:var(--mut);font-size:13px}
@@ -163,7 +189,7 @@ const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}cat
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const R=Array.from({length:28},(_,i)=>800+i*100);
 const color=r=>!r?'#fff':r<1200?'#d0d0d0':r<1400?'#82ff82':r<1600?'#84dfc1':r<1900?'#b0b1ff':r<2100?'#ff94ff':r<2300?'#ffd194':r<2400?'#ffc168':r<2600?'#ff8585':r<3000?'#ff4b4b':'#b11b1b';
-const COL=['#3f8f5b','#c0558a','#4a6fc4','#c27c2c','#7b5bb5'];
+const COL=['#e24b4a','#378add','#639922','#c27c2c','#7b5bb5'];
 const SLOTS=[0,1,2];
 let CFG=null,me=0,ACS=[],SET=[],sel=new Set(),tags=new Set(),tab="list",weakFirst=false,by="score";
 let view=-1,team=[],probs=[],contests={},lo=800,hi=3500,need=0,page=0,ord=0,busy=false,last=0;
@@ -326,14 +352,18 @@ function weekHtml(list){
   const row=q=>`<div class="q ${q.by?'done':''}">${chip(q.r)}<b>AC 1 bài ≥ ${q.r}</b>${q.g?`<span class="tg">${esc(q.g)}</span>`:''}${tag(q)}<span class="pt mono">${q.by?'+':''}${num(q.pts)}</span>${q.by?avatar(team[q.i],q.i):'<span class="av no"></span>'}</div>`;
   const end=(dayOf(Date.now()/1000)-(dayOf(Date.now()/1000)+3)%7+7)*86400-25200;
   return `<h2 class="tw-title">NHIỆM VỤ TUẦN ${now>=2e4?'🏆':''}</h2><div class="box tw"><div class="tw-head"><span class="tw-cd">Reset sau <b class="mono" id="tw-cd" data-end="${end}">${left(end)}</b></span><span class="tw-score mono"><b>${num(now)}</b>/ ${num(20000)} điểm</span></div>
-<div class="tw-bar">${team.map((u,i)=>`<i style="width:${sum(done.filter(q=>q.i===i))/Math.max(2e4,now)*100}%;background:${COL[i]}" title="${esc(u.h)}"></i>`).join('')}</div>
+<div class="tw-bar">${team.map((u,i)=>{const v=sum(done.filter(q=>q.i===i));return v?`<i style="width:${v/Math.max(2e4,now)*100}%;background:${COL[i]}" title="${esc(u.h)}: ${num(v)} điểm"></i>`:''}).join('')}${now<2e4?'<i class="rest"></i>':''}</div>
 <div class="tw-mem">${team.map((u,i)=>{const l=done.filter(q=>q.i===i);return `<span>${avatar(u,i)} <span style="color:${COL[i]}">${esc(u.h)}</span>: <b>${num(sum(l))}</b> (${l.length} bài)</span>`}).join('')}<span class="tw-rest">${now<2e4?'còn '+num(2e4-now)+' điểm':'đã đạt mốc'}</span></div>
 <div class="tw-legend">Màu rating: ${BANDS.map(([r])=>chip(r||800)).join('')}</div>
 <h3>Bonus · ${bonus.filter(q=>q.by).length}/3</h3><div class="bqs">${bonus.map(card).join('')}</div>
 ${[['Đã hoàn thành',rest.filter(q=>q.by)],['Chưa hoàn thành',rest.filter(q=>!q.by)]].map(([title,l])=>`<h3>${title} · ${l.length}</h3><div>${l.map(row).join('')}</div>`).join('')}</div>`;
 }
 function showStand(){
-  $('p-rank').innerHTML=`<p>Điểm mỗi bài = (rating / 800)³ × 10. Bấm vào một người để xem hồ sơ.</p>${standings().map((x,k)=>`<button type="button" class="rk" data-h="${esc(x.u.h)}">${medal(k)}${avatar(x.u,x.i)}<span class="n">${name(x.u)}<small>${x.total} bài AC · ${badge(x.i)}</small></span><b>${x.score.toLocaleString('vi')}</b></button>`).join('')}`;
+  const all=standings(),f=v=>v.toLocaleString('vi');
+  const crown='<svg viewBox="0 0 44 34" aria-hidden="true"><path d="M2 8l11 9L22 2l9 15 11-9-5 24H7z"/></svg>';
+  const pod=(x,k)=>{const s=stars(x.i),gap=k?`Kém hạng ${k}: ${f(all[k-1].score-x.score)} điểm`:all[1]?`Hơn hạng 2: ${f(x.score-all[1].score)} điểm`:'';
+    return `<button type="button" class="rk pd p${k+1}" data-h="${esc(x.u.h)}" title="Xem hồ sơ"><span class="top">${crown}${avatar(x.u,x.i)}</span><span class="nm">${esc(x.u.h)}</span><span class="sc">${f(x.score)}</span><span class="chips"><span>${x.total} bài AC</span><span>${x.total?f(Math.round(x.score/x.total)):0} điểm/bài</span></span><span><span style="color:#ffd54a">★</span> ${s.n} &nbsp; 🔥 ${s.run}</span><small>${gap}</small><span class="big">${k+1}</span></button>`};
+  $('p-rank').innerHTML=`<div class="lb"><h2>BẢNG XẾP HẠNG</h2><p>Điểm mỗi bài = (rating / 800)³ × 10</p><div class="pods">${all.slice(0,3).map(pod).join('')}</div>${all.length>3?`<div class="rest">${all.slice(3).map((x,k)=>`<button type="button" class="rk" data-h="${esc(x.u.h)}">${medal(k+3)}${avatar(x.u,x.i)}<span class="n">${name(x.u)}<small>${x.total} bài AC · ${badge(x.i)}</small></span><b>${f(x.score)}</b></button>`).join('')}</div>`:''}</div>`;
 }
 // ===== Lịch sử theo tuần =====
 const BANDS=[[0,'#cccccc'],[1200,'#77ff77'],[1400,'#77ddbb'],[1600,'#aaaaff'],[1900,'#ff88ff'],[2100,'#ffcc88'],[2300,'#ffbb55'],[2400,'#ff7777'],[2600,'#ff3333'],[3000,'#aa0000']];
@@ -406,7 +436,8 @@ function showTags(){
   const m={};probs.forEach(p=>p.g.forEach(g=>(m[g]??=[]).push(p)));
   const rows=Object.entries(m).map(([g,l])=>{const top=l.map(p=>p.r).filter(Boolean).sort((a,b)=>b-a).slice(0,20);return {g,n:l.length,score:Math.round(l.reduce((s,p)=>s+base(p.r),0)),power:top.length?Math.round(top.reduce((a,b)=>a+b)/top.length):0}}).sort((a,b)=>weakFirst?a[by]-b[by]:b[by]-a[by]);
   const max=Math.max(1,...rows.map(x=>x[by]));
-  $('p-tag').innerHTML=`<div class="row"><button id="order">${weakFirst?'Yếu → Mạnh':'Mạnh → Yếu'}</button><button id="by">Xếp theo: ${by==='score'?'Điểm':'Độ mạnh (TB 20 bài khó nhất)'}</button></div><div class="scroll"><table><tr><th>#</th><th>Chủ đề</th><th>Số bài</th><th>Điểm</th><th>Độ mạnh</th><th style="width:30%"></th></tr>${rows.map((x,k)=>`<tr data-g="${esc(x.g)}"><td>${k+1}</td><td><a href="#">${esc(x.g)}</a></td><td>${x.n}</td><td>${num(x.score)}</td><td>${x.power}</td><td><progress value="${x[by]}" max="${max}"></progress></td></tr>`).join('')}</table></div>`;
+  const icon=g=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${{'data structures':'M4 6c0-4 16-4 16 0s-16 4-16 0v12c0 4 16 4 16 0V6M4 12c0 4 16 4 16 0',dp:'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z',math:'M18 5H6l7 7-7 7h12',trees:'M12 4v15M5 19h14M7 12h5','dfs and similar':'M5 7h14l-7 12z',greedy:'M13 3L4 14h7l-1 7 9-11h-7z'}[g]||'M4 4h7l9 9-7 7-9-9zM8 8h.01'}"/></svg>`;
+  $('p-tag').innerHTML=`<h2 class="tp-h">Chủ đề ${weakFirst?'yếu':'mạnh'} nhất</h2><div class="row"><button id="order">${weakFirst?'Yếu → Mạnh':'Mạnh → Yếu'}</button><button id="by">Xếp theo: ${by==='score'?'Điểm':'Độ mạnh (TB 20 bài khó nhất)'}</button></div>${rows.map((x,k)=>`<button type="button" class="box tp" data-g="${esc(x.g)}" style="--c:${x.power?color(x.power):'var(--line)'}"><b>${k+1}</b><span class="ic">${icon(x.g)}</span><span class="nm">${esc(x.g)}<small>${x.n} bài</small></span><span class="pw"${x.power>=3000?' style="color:#fff"':''}>${x.power}</span><span class="tr"><i style="width:${x[by]/max*100}%"></i></span><b>${num(x.score)}</b></button>`).join('')}`;
 }
 function show(t){
   tab=t;for(const n of ['list','tag','task','rank','hist'])$('p-'+n).hidden=n!==t;
