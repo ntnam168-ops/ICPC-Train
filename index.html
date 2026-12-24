@@ -95,6 +95,24 @@ td:first-child{border-left:4px solid var(--c)}
 .st{display:flex;align-items:center;gap:10px;margin-top:8px}.st>span:nth-of-type(n){min-width:0}.st>b{margin-left:auto;font-size:18px;font-variant-numeric:tabular-nums}.st .place{font-size:20px}
 .hint{color:var(--mut);font-size:12px;font-weight:400}.ln{filter:drop-shadow(1px 2px 1px #0005)}
 #c0 svg{cursor:grab;touch-action:pan-y;user-select:none}
+/* thẻ nhiệm vụ bonus */
+.bq{position:relative;overflow:hidden;display:flex;align-items:center;gap:10px;border-radius:10px;padding:14px;margin-top:10px;background-size:300% 100%}
+.bq::after{content:"";position:absolute;top:0;bottom:0;left:-120px;width:70px;transform:skewX(-20deg);background:#fff;opacity:.45;pointer-events:none;animation:bq-shine 2.6s linear infinite}
+.b3{padding:20px 14px;border:3px solid #ffd54a;color:#fff;background-image:linear-gradient(100deg,#2a0038,#8b0030,#ff5a00,#8b0030,#2a0038);animation:bq-flow 3s linear infinite alternate,bq-g3 1.4s ease-in-out infinite}
+.b3::after{animation-duration:1.6s;opacity:.35}
+.b2{padding:17px 14px;border:2px solid #35b6ff;color:#06305a;background-image:linear-gradient(100deg,#d8f6ff,#8fd8ff,#e6d6ff,#8fd8ff,#d8f6ff);animation:bq-flow 5s linear infinite alternate,bq-g2 2s ease-in-out infinite}
+.b1{border:2px solid #e0a100;color:#4a3200;background-image:linear-gradient(100deg,#fff3b0,#ffd54a,#fff3b0);animation:bq-g1 2.4s ease-in-out infinite}
+.bq .ic{font-size:22px;display:inline-block;animation:bq-bob 1.4s ease-in-out infinite}
+.bq .p{margin-left:auto;background:#000b;color:#fff;border-radius:20px;padding:2px 12px;font-size:13px;white-space:nowrap}
+.bq i{position:absolute;top:5px;left:22%;color:#fff7a8;font-style:normal;animation:bq-tw 1.2s ease-in-out infinite}
+.bq i:nth-of-type(2){left:55%;top:auto;bottom:3px;animation-delay:.4s}.bq i:nth-of-type(3){left:76%;animation-delay:.8s}
+@keyframes bq-shine{to{left:115%}}
+@keyframes bq-flow{to{background-position:100% 0}}
+@keyframes bq-g1{50%{box-shadow:0 0 12px 2px #ffc400aa}}
+@keyframes bq-g2{50%{box-shadow:0 0 18px 4px #35b6ffaa}}
+@keyframes bq-g3{0%,100%{box-shadow:0 0 8px 2px #ff5a00}50%{box-shadow:0 0 24px 7px #ff2bd0aa}}
+@keyframes bq-bob{50%{transform:translateY(-3px) scale(1.15)}}
+@keyframes bq-tw{50%{transform:scale(1.8) rotate(90deg);opacity:.2}}
 </style>
 </head>
 <body>
@@ -246,17 +264,22 @@ const badge=i=>{const s=stars(i);return `<small>⭐${s.n} 🔥${s.run} ${s.n>=10
 const link=p=>`<a href="https://codeforces.com/contest/${p.contestId}/problem/${p.index}" target="_blank" rel="noopener">${p.contestId}${esc(p.index)} ${esc(p.name)}</a> <span class="r" style="--c:${color(p.rating)}">${p.rating}</span>`;
 const refKey=d=>'ref:'+team[me].h+':'+d;
 function weekly(mon){
-  const xs=team.map((u,i)=>level(i,mon)),m=Math.round(xs.reduce((a,b)=>a+b)/xs.length/100)*100,rand=rng('team'+mon),list=[];
-  // 80 nhiệm vụ, tổng đúng 20000 điểm; 27 nhiệm vụ chỉ cần rating
-  [[-200,200,14,5],[-100,220,13,4],[0,240,13,5],[0,260,13,4],[100,280,13,4],[200,300,14,5]].forEach(([o,pts,n,plain])=>{
-    for(let k=0;k<n;k++)list.push({r:Math.max(800,Math.min(3500,m+o)),pts,g:k<plain?null:COMMON[Math.floor(rand()*COMMON.length)]})});
+  const xs=team.map((u,i)=>level(i,mon)),round=x=>Math.round(x/100)*100,clip=r=>Math.max(800,Math.min(3500,r));
+  const min=round(Math.min(...xs)),max=round(Math.max(...xs)),lo=clip(min-100),hi=clip(max+300),rand=rng('team'+mon);
+  // 80 nhiệm vụ rating ngẫu nhiên từ min-100 đến max+300, tổng đúng 20000 điểm; 27 nhiệm vụ chỉ cần rating
+  const rs=Array.from({length:80},()=>lo+100*Math.floor(rand()*((hi-lo)/100+1))).sort((a,b)=>a-b),list=[];
+  [[200,14,5],[220,13,4],[240,13,5],[260,13,4],[280,13,4],[300,14,5]].forEach(([pts,n,plain])=>{
+    for(let k=0;k<n;k++)list.push({r:rs[list.length],pts,g:k<plain?null:COMMON[Math.floor(rand()*COMMON.length)]})});
+  // 3 bài bonus ở max+500, +600, +700; điểm cộng thêm ngoài 20000
+  [[500,500],[600,750],[700,1250]].forEach(([o,pts],k)=>list.push({r:clip(max+o),pts,g:null,bonus:k+1}));
   const all=ACS.flatMap((a,i)=>a.filter(p=>dayOf(p.t)>=mon&&dayOf(p.t)<mon+7).map(p=>({...p,i}))).sort((a,b)=>a.t-b.t),seen=new Set();
   for(const p of all){
     if(seen.has(p.k))continue;seen.add(p.k);
     const q=list.filter(q=>!q.by&&p.r>=q.r&&(!q.g||p.g.includes(q.g))).sort((a,b)=>b.pts-a.pts||b.r-a.r||!!b.g-!!a.g)[0];
     if(q){q.by=p;q.i=p.i}
   }
-  return list.sort((a,b)=>!!b.by-!!a.by||a.pts-b.pts||a.r-b.r);
+  // bonus đã xong ghim đầu (điểm cao trước); đã xong: mới hoàn thành ở trên; chưa xong: điểm cao ở trên
+  return list.sort((a,b)=>!!b.by-!!a.by||(a.by?(b.bonus||0)-(a.bonus||0)||b.by.t-a.by.t:b.pts-a.pts||b.r-a.r));
 }
 function showTasks(){
   if(!team.length)return;
@@ -270,7 +293,7 @@ function showTasks(){
   $('p-task').innerHTML=`<h2>Nhiệm vụ ngày: ${count}/3${count>=3?' <span class="ok">✓ Hoàn thành</span>':''}</h2><div class="g3">${cards}</div>
 <div class="box"><h2>Nhiệm vụ tuần của team ${now>=2e4?'🏆':''}</h2><div class="seg">${[1,2,3,4,5].map(k=>`<span><div><i style="width:${Math.max(0,Math.min(1,now/4000-k+1))*100}%"></i></div>${num(k*4000)}</span>`).join('')}</div><p style="text-align:center"><b>${num(now)} / ${num(20000)} điểm</b></p>
 <p style="text-align:center">${team.map((u,i)=>{const l=done.filter(q=>q.i===i);return `${avatar(u,i)} ${esc(u.h)}: <b>${num(sum(l))}</b> (${l.length} bài)`}).join(' &nbsp; ')}</p>
-${list.map(q=>`<div class="wk ${q.by?'done':''}"><b>AC 1 bài ${q.g?esc(q.g)+' ':''}≥ ${q.r}</b><span>${q.pts} điểm</span>${q.by?avatar(team[q.i],q.i):'<span class="av no"></span>'}</div>`).join('')}</div>`;
+${list.map(q=>q.bonus?`<div class="bq b${q.bonus}">${q.bonus===3?'<i>✦</i><i>✦</i><i>✦</i>':''}<span class="ic">${['👑','💎','🔥'][q.bonus-1]}</span><b>AC 1 bài ≥ ${q.r}</b><span class="p">+${num(q.pts)} điểm</span>${q.by?avatar(team[q.i],q.i):'<span class="av no"></span>'}</div>`:`<div class="wk ${q.by?'done':''}"><b>AC 1 bài ${q.g?esc(q.g)+' ':''}≥ ${q.r}</b><span>${q.pts} điểm</span>${q.by?avatar(team[q.i],q.i):'<span class="av no"></span>'}</div>`).join('')}</div>`;
 }
 function showStand(){
   $('p-rank').innerHTML=`<p>Điểm mỗi bài = (rating / 800)³ × 10. Bấm vào một người để xem hồ sơ.</p>${standings().map((x,k)=>`<button type="button" class="rk" data-h="${esc(x.u.h)}">${medal(k)}${avatar(x.u,x.i)}<span class="n">${name(x.u)}<small>${x.total} bài AC · ${badge(x.i)}</small></span><b>${x.score.toLocaleString('vi')}</b></button>`).join('')}`;
