@@ -277,7 +277,7 @@ function showStand(){
 }
 // ===== Lịch sử theo tuần =====
 const BANDS=[[0,'#cccccc'],[1200,'#77ff77'],[1400,'#77ddbb'],[1600,'#aaaaff'],[1900,'#ff88ff'],[2100,'#ffcc88'],[2300,'#ffbb55'],[2400,'#ff7777'],[2600,'#ff3333'],[3000,'#aa0000']];
-let H1=null,zoom=null,back=0;
+let H1=null,zoom=null,back=0,yearSel='recent';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 function lineChart(title,weeks,series,rating,W){
   const H=rating?420:240,n=weeks.length,vals=series.flat().filter(v=>v!=null),max=Math.max(1,...vals),pw=Math.max(200,W-44);
@@ -298,22 +298,28 @@ function lineChart(title,weeks,series,rating,W){
 const avg=l=>{const r=l.filter(p=>p.r);return r.length?Math.round(r.reduce((s,p)=>s+p.r,0)/r.length):null};
 // mỗi chấm tính 30 ngày tính đến cuối tuần đó (tuần hiện tại: đến hôm nay)
 const endOf=w=>Math.min(w+6,today()),month=(i,w)=>ACS[i].filter(p=>{const d=dayOf(p.t),e=endOf(w);return d>e-30&&d<=e});
-const METRICS=[['Rating trung bình 30 ngày gần nhất',avg,true],['Điểm kiếm được 30 ngày gần nhất',l=>Math.round(l.reduce((s,p)=>s+base(p.r),0))],['Số bài AC 30 ngày gần nhất',l=>l.length]];
+// rating trung bình = trung bình rating của min(50, x) bài gần nhất tính đến thời điểm đó (x = tổng số bài đã làm tại thời điểm đó)
+const recent=(i,w)=>{const e=endOf(w),list=ACS[i].filter(p=>dayOf(p.t)<=e).sort((a,b)=>a.t-b.t);return list.slice(-Math.min(50,list.length))};
+const METRICS=[['Rating trung bình các bài gần đây',(i,w)=>avg(recent(i,w)),true],['Điểm kiếm được 30 ngày gần nhất',(i,w)=>Math.round(month(i,w).reduce((s,p)=>s+base(p.r),0))],['Số bài AC 30 ngày gần nhất',(i,w)=>month(i,w).length]];
 function drawCharts(){
   const W=$('charts').clientWidth-26;
-  METRICS.forEach(([t,f,rating],j)=>$('c'+j).innerHTML=lineChart(t,H1.weeks,team.map((u,i)=>H1.weeks.map(w=>w<H1.starts[i]?null:f(month(i,w)))),rating,W));
+  METRICS.forEach(([t,f,rating],j)=>$('c'+j).innerHTML=lineChart(t,H1.weeks,team.map((u,i)=>H1.weeks.map(w=>w<H1.starts[i]?null:f(i,w))),rating,W));
 }
 function drawStats(){
   const w=H1.weeks[H1.weeks.length-1-back];
-  $('stats').innerHTML=`<p class="hint">30 ngày, từ ${iso(endOf(w)-29)} đến ${iso(endOf(w))}</p>`+METRICS.map(([t,f])=>`<div class="box"><b>${t}</b>${team.map((u,i)=>({u,i,v:f(month(i,w))})).sort((a,b)=>(b.v??-1)-(a.v??-1)).map((x,k)=>`<div class="st">${x.v==null?'<span class="place">–</span>':medal(k)}${avatar(x.u,x.i)}<span>${name(x.u)}</span><b>${x.v==null?'–':num(x.v)}</b></div>`).join('')}</div>`).join('');
+  $('stats').innerHTML=`<p class="hint">30 ngày, từ ${iso(endOf(w)-29)} đến ${iso(endOf(w))}</p>`+METRICS.map(([t,f])=>`<div class="box"><b>${t}</b>${team.map((u,i)=>({u,i,v:f(i,w)})).sort((a,b)=>(b.v??-1)-(a.v??-1)).map((x,k)=>`<div class="st">${x.v==null?'<span class="place">–</span>':medal(k)}${avatar(x.u,x.i)}<span>${name(x.u)}</span><b>${x.v==null?'–':num(x.v)}</b></div>`).join('')}</div>`).join('');
 }
 function showHist(){
   const wk=t=>{const d=dayOf(t);return d-(d+3)%7},starts=ACS.map(a=>a.length?wk(Math.min(...a.map(p=>p.t))):Infinity),first=Math.min(...starts);
   if(!isFinite(first)){$('p-hist').innerHTML='<p>Chưa có dữ liệu.</p>';return}
-  const weeks=[];for(let w=first;w<=wk(Date.now()/1000);w+=7)weeks.push(w);
+  const full=[];for(let w=first;w<=wk(Date.now()/1000);w+=7)full.push(w);
+  const years=[...new Set(full.map(w=>+iso(w).slice(0,4)))].sort((a,b)=>b-a);
+  if(years.length>1&&yearSel!=='recent'&&!years.includes(yearSel))yearSel='recent';
+  const weeks=years.length<=1?full:yearSel==='recent'?full.filter(w=>w+6>=today()-365):full.filter(w=>+iso(w).slice(0,4)===yearSel);
   const by=ACS.map(a=>{const m={};a.forEach(p=>(m[wk(p.t)]??=[]).push(p));return m});
   H1={weeks,starts,by};zoom=null;back=Math.min(back,weeks.length-1);
-  $('p-hist').innerHTML=`<p>${team.map((u,i)=>`<span class="lg">${avatar(u,i)} <b style="color:${COL[i]}">━ ${esc(u.h)}</b></span>`).join('')}</p><div class="hg"><div id="charts">${METRICS.map((m,j)=>`<div class="box" id="c${j}"></div>`).join('')}</div><aside><label>Xem số liệu <select id="wsel">${weeks.map((w,k)=>`<option value="${k}" ${k===back?'selected':''}>${k?k+' tuần trước':'Tuần hiện tại'}</option>`).join('')}</select></label><div id="stats"></div></aside></div>`;
+  const ysel=years.length>1?`<label>Xem theo <select id="ysel"><option value="recent" ${yearSel==='recent'?'selected':''}>1 năm gần đây</option>${years.map(y=>`<option value="${y}" ${yearSel===y?'selected':''}>${y}</option>`).join('')}</select></label>`:'';
+  $('p-hist').innerHTML=`<p>${team.map((u,i)=>`<span class="lg">${avatar(u,i)} <b style="color:${COL[i]}">━ ${esc(u.h)}</b></span>`).join('')}${ysel}</p><div class="hg"><div id="charts">${METRICS.map((m,j)=>`<div class="box" id="c${j}"></div>`).join('')}</div><aside><label>Xem số liệu <select id="wsel">${weeks.map((w,k)=>`<option value="${k}" ${k===back?'selected':''}>${k?k+' tuần trước':'Tuần hiện tại'}</option>`).join('')}</select></label><div id="stats"></div></aside></div>`;
   drawCharts();drawStats();
 }
 // zoom biểu đồ rating
@@ -334,7 +340,7 @@ $('p-hist').addEventListener('pointerdown',e=>{if(e.target.closest('#c0 svg'))dr
 addEventListener('pointermove',e=>{if(!drag||Math.abs(e.clientX-drag.x)+Math.abs(e.clientY-drag.y)<4)return;const {v,w}=drag,xs=v.x1-v.x0,ys=v.y1-v.y0;setZoom(v.x0-(e.clientX-drag.x)/w*xs,v.y0+(e.clientY-drag.y)/420*ys,xs,ys)});
 addEventListener('pointerup',()=>drag=null);addEventListener('pointercancel',()=>drag=null);
 $('p-hist').addEventListener('dblclick',e=>{if(e.target.closest('#c0 svg')){zoom=null;drawCharts()}});
-$('p-hist').addEventListener('change',e=>{if(e.target.id==='wsel'){back=+e.target.value;drawStats()}});
+$('p-hist').addEventListener('change',e=>{if(e.target.id==='wsel'){back=+e.target.value;drawStats()}else if(e.target.id==='ysel'){yearSel=e.target.value==='recent'?'recent':+e.target.value;back=0;showHist()}});
 addEventListener('resize',()=>{if(H1&&!$('p-hist').hidden&&$('charts'))drawCharts()});
 function showTags(){
   const m={};probs.forEach(p=>p.g.forEach(g=>(m[g]??=[]).push(p)));
