@@ -296,14 +296,16 @@ function lineChart(title,weeks,series,rating,W){
   return `<b>${title}</b>${rating?' <small class="hint">Lăn chuột để zoom, kéo để di chuyển, nhấp đúp để đặt lại</small>':''}<svg width="${W}" height="${H+20}" style="margin-top:8px">${ticks.map(y=>`<text x="40" y="${Y(y)+4}" text-anchor="end">${y}</text>`).join('')}<svg class="plot" x="44" width="${pw}" height="${H}">${bg}${shown.map(k=>`<line x1="${X(k)}" x2="${X(k)}" y2="${H}" stroke="#0002"/>`).join('')}${lines}</svg>${shown.map(k=>`<text x="${clamp(X(k)+44,70,W-28)}" y="${H+14}" text-anchor="middle">${iso(weeks[k]).slice(2)}</text>`).join('')}</svg>`;
 }
 const avg=l=>{const r=l.filter(p=>p.r);return r.length?Math.round(r.reduce((s,p)=>s+p.r,0)/r.length):null};
-const METRICS=[['Rating trung bình trong tuần',avg,true],['Điểm trong tuần',l=>l.length?Math.round(l.reduce((s,p)=>s+base(p.r),0)):null],['Số bài AC trong tuần',l=>l.length||null]];
+// mỗi chấm tính 30 ngày tính đến cuối tuần đó (tuần hiện tại: đến hôm nay)
+const endOf=w=>Math.min(w+6,today()),month=(i,w)=>ACS[i].filter(p=>{const d=dayOf(p.t),e=endOf(w);return d>e-30&&d<=e});
+const METRICS=[['Rating trung bình 30 ngày gần nhất',avg,true],['Điểm kiếm được 30 ngày gần nhất',l=>Math.round(l.reduce((s,p)=>s+base(p.r),0))],['Số bài AC 30 ngày gần nhất',l=>l.length]];
 function drawCharts(){
   const W=$('charts').clientWidth-26;
-  METRICS.forEach(([t,f,rating],j)=>$('c'+j).innerHTML=lineChart(t,H1.weeks,H1.by.map((m,i)=>H1.weeks.map(w=>w<H1.starts[i]?null:f(m[w]||[]))),rating,W));
+  METRICS.forEach(([t,f,rating],j)=>$('c'+j).innerHTML=lineChart(t,H1.weeks,team.map((u,i)=>H1.weeks.map(w=>w<H1.starts[i]?null:f(month(i,w)))),rating,W));
 }
 function drawStats(){
   const w=H1.weeks[H1.weeks.length-1-back];
-  $('stats').innerHTML=`<p class="hint">Tuần ${iso(w)} đến ${iso(w+6)}</p>`+METRICS.map(([t,f])=>`<div class="box"><b>${t}</b>${team.map((u,i)=>({u,i,v:f(H1.by[i][w]||[])})).sort((a,b)=>(b.v??-1)-(a.v??-1)).map((x,k)=>`<div class="st">${x.v==null?'<span class="place">–</span>':medal(k)}${avatar(x.u,x.i)}<span>${name(x.u)}</span><b>${x.v==null?'–':num(x.v)}</b></div>`).join('')}</div>`).join('');
+  $('stats').innerHTML=`<p class="hint">30 ngày, từ ${iso(endOf(w)-29)} đến ${iso(endOf(w))}</p>`+METRICS.map(([t,f])=>`<div class="box"><b>${t}</b>${team.map((u,i)=>({u,i,v:f(month(i,w))})).sort((a,b)=>(b.v??-1)-(a.v??-1)).map((x,k)=>`<div class="st">${x.v==null?'<span class="place">–</span>':medal(k)}${avatar(x.u,x.i)}<span>${name(x.u)}</span><b>${x.v==null?'–':num(x.v)}</b></div>`).join('')}</div>`).join('');
 }
 function showHist(){
   const wk=t=>{const d=dayOf(t);return d-(d+3)%7},starts=ACS.map(a=>a.length?wk(Math.min(...a.map(p=>p.t))):Infinity),first=Math.min(...starts);
