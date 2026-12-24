@@ -88,6 +88,13 @@ td:first-child{border-left:4px solid var(--c)}
 .wk.done:nth-child(odd){background:color-mix(in srgb,#2ea44f 22%,var(--card))}.wk.done:nth-child(even){background:color-mix(in srgb,#2ea44f 48%,var(--card))}
 .seg{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;text-align:right}.seg div{height:14px;background:var(--line);border-radius:4px;overflow:hidden;margin-bottom:2px}.seg i{display:block;height:100%;background:var(--blue)}
 #p-hist .box{margin-bottom:12px}#p-hist svg{display:block;font-size:11px;fill:var(--mut)}.lg{margin-right:24px}
+.ok{display:inline-block;margin-left:10px;padding:2px 14px;border:2px solid #2ea44f;border-radius:8px;outline:1px solid #2ea44f;outline-offset:3px;color:#2ea44f;font-size:17px;vertical-align:middle}
+.hg{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:12px;align-items:start}
+@media(max-width:900px){.hg{grid-template-columns:minmax(0,1fr)}}
+.hg aside{position:sticky;top:8px}.hg aside .box{margin-bottom:12px}
+.st{display:flex;align-items:center;gap:10px;margin-top:8px}.st>span:nth-of-type(n){min-width:0}.st>b{margin-left:auto;font-size:18px;font-variant-numeric:tabular-nums}.st .place{font-size:20px}
+.hint{color:var(--mut);font-size:12px;font-weight:400}.ln{filter:drop-shadow(1px 2px 1px #0005)}
+#c0 svg{cursor:grab;touch-action:pan-y;user-select:none}
 </style>
 </head>
 <body>
@@ -178,7 +185,8 @@ async function update(){
     if(!SET.length)SET=(await api('problemset.problems',{})).problems.filter(p=>p.rating);
     team=users.map(u=>({h:u.handle,img:u.titlePhoto||u.avatar,rating:u.rating||0}));
     probs=merge(acs);
-    ACS=acs.map(a=>Object.entries(a).filter(([,v])=>v[0]<1e5).map(([k,v])=>({k,r:v[3],g:v[4],t:v[5]})));
+    ACS=acs.map(a=>Object.entries(a).filter(([,v])=>v[0]<1e5).map(([k,v])=>({k,c:v[0],n:v[2],r:v[3],g:v[4],t:v[5]})));
+    dedupe(ACS);
     const all=[...new Set(SET.flatMap(p=>p.tags).filter(g=>g[0]!=='*'))].sort();
     $('tagsel').innerHTML='<option value="">+ Lọc tag</option>'+all.map(g=>`<option>${esc(g)}</option>`).join('');
     $('status').textContent='Cập nhật lúc '+new Date().toLocaleTimeString('vi');
@@ -223,6 +231,17 @@ function stars(i){
   let run=0;for(let d=saved.has(iso(t))?t:t-1;saved.has(iso(d));d--)run++;
   return {n:saved.size,run};
 }
+// Gộp bài trùng Div1/Div2 cho cả team: cùng tên, cùng rating, contestId liền nhau
+function dedupe(all){
+  const names={},alias={};
+  for(const p of all.flat().sort((a,b)=>a.c-b.c)){
+    const id=p.n+'|'+p.r,o=names[id];
+    if(o&&p.r&&p.c-o.c===1)alias[p.k]=o.k;else if(!o||o.k!==p.k)names[id]=p;
+  }
+  all.forEach((list,i)=>{const m=new Map();
+    for(const p of list){const k=alias[p.k]||p.k,q=m.get(k);if(q)q.t=Math.min(q.t,p.t);else m.set(k,{...p,k})}
+    all[i]=[...m.values()]});
+}
 const badge=i=>{const s=stars(i);return `<small>⭐${s.n} 🔥${s.run} ${s.n>=100?'🥇':s.n>=30?'🥈':s.n>=7?'🥉':''}</small>`};
 const link=p=>`<a href="https://codeforces.com/contest/${p.contestId}/problem/${p.index}" target="_blank" rel="noopener">${p.contestId}${esc(p.index)} ${esc(p.name)}</a> <span class="r" style="--c:${color(p.rating)}">${p.rating}</span>`;
 const refKey=d=>'ref:'+team[me].h+':'+d;
@@ -241,14 +260,14 @@ function weekly(mon){
 }
 function showTasks(){
   if(!team.length)return;
-  const d=today(),hist=load(refKey(d),[]),used=new Set(hist.map(h=>h.k)),mine=new Set(ACS[me].map(p=>p.k));
+  const d=today(),hist=load(refKey(d),[]),used=new Set(hist.map(h=>h.k)),mine=new Set(ACS[me].map(p=>p.k)),solved=new Set(ACS[me].map(p=>p.n+'|'+p.r));
   const cur=[0,1,2].map(s=>({...tasks(me,d,hist.filter(h=>h.s===s).length)[s],s}));
   const res=match(cur,acOn(me,d).filter(p=>!used.has(p.k))),count=hist.length+res.filter(q=>q.done).length;
   const cards=res.map(q=>{
-    const c=SET.filter(p=>!mine.has(p.contestId+p.index)&&p.rating>=q.r&&p.rating<=q.r+100&&(!q.g||p.tags.includes(q.g))),rand=rng('s'+me+d+q.n+q.r);
+    const c=SET.filter(p=>!mine.has(p.contestId+p.index)&&!solved.has(p.name+'|'+p.rating)&&p.rating>=q.r&&p.rating<=q.r+100&&(!q.g||p.tags.includes(q.g))),rand=rng('s'+me+d+q.n+q.r);
     return `<div class="box day ${q.done?'done':''}"><small>${q.n}</small><h3>AC 1 bài ${q.g?esc(q.g)+' ':''}≥ ${q.r}</h3>${q.done?`<button data-s="${q.s}" data-k="${esc(q.hit.k)}">🔄 Làm mới</button>`:c.length?'Gợi ý: '+link(c[Math.floor(rand()*c.length)]):''}</div>`}).join('');
   const list=weekly(d-(d+3)%7),done=list.filter(q=>q.by),sum=l=>l.reduce((a,q)=>a+q.pts,0),now=sum(done);
-  $('p-task').innerHTML=`<h2>Nhiệm vụ ngày: ${count}/3</h2><div class="g3">${cards}</div>
+  $('p-task').innerHTML=`<h2>Nhiệm vụ ngày: ${count}/3${count>=3?' <span class="ok">✓ Hoàn thành</span>':''}</h2><div class="g3">${cards}</div>
 <div class="box"><h2>Nhiệm vụ tuần của team ${now>=2e4?'🏆':''}</h2><div class="seg">${[1,2,3,4,5].map(k=>`<span><div><i style="width:${Math.max(0,Math.min(1,now/4000-k+1))*100}%"></i></div>${num(k*4000)}</span>`).join('')}</div><p style="text-align:center"><b>${num(now)} / ${num(20000)} điểm</b></p>
 <p style="text-align:center">${team.map((u,i)=>{const l=done.filter(q=>q.i===i);return `${avatar(u,i)} ${esc(u.h)}: <b>${num(sum(l))}</b> (${l.length} bài)`}).join(' &nbsp; ')}</p>
 ${list.map(q=>`<div class="wk ${q.by?'done':''}"><b>AC 1 bài ${q.g?esc(q.g)+' ':''}≥ ${q.r}</b><span>${q.pts} điểm</span>${q.by?avatar(team[q.i],q.i):'<span class="av no"></span>'}</div>`).join('')}</div>`;
@@ -258,33 +277,63 @@ function showStand(){
 }
 // ===== Lịch sử theo tuần =====
 const BANDS=[[0,'#cccccc'],[1200,'#77ff77'],[1400,'#77ddbb'],[1600,'#aaaaff'],[1900,'#ff88ff'],[2100,'#ffcc88'],[2300,'#ffbb55'],[2400,'#ff7777'],[2600,'#ff3333'],[3000,'#aa0000']];
-function lineChart(title,weeks,series,rating){
-  const H=rating?420:240,W=Math.max(1100,weeks.length*14),vals=series.flat().filter(v=>v!=null),max=Math.max(1,...vals);
-  let lo=0,hi,step;
-  if(rating){lo=800;hi=Math.max(3200,Math.ceil((max+100)/100)*100);step=200}
-  else{const p=10**Math.floor(Math.log10(max/5||1));step=Math.max(1,p*([1,2,5,10].find(m=>max/(p*m)<=6)));hi=Math.ceil(max/step)*step}
-  const X=k=>weeks.length>1?10+k*(W-20)/(weeks.length-1):W/2,Y=v=>8+(H-16)*(1-(v-lo)/(hi-lo));
-  const ticks=[];for(let v=lo;v<=hi;v+=step)ticks.push(v);
-  const bg=rating?BANDS.map(([a,c],i)=>{const b=Math.min(hi,BANDS[i+1]?.[0]??hi),f=Math.max(lo,a);return b>f?`<rect x="0" width="${W}" y="${Y(b)}" height="${Y(f)-Y(b)}" fill="${c}"/>`:''}).join(''):'';
+let H1=null,zoom=null,back=0;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function lineChart(title,weeks,series,rating,W){
+  const H=rating?420:240,n=weeks.length,vals=series.flat().filter(v=>v!=null),max=Math.max(1,...vals),pw=Math.max(200,W-44);
+  let v={x0:0,x1:Math.max(1,n-1),y0:0,y1:1},step=200,ticks=[];
+  if(rating){v.y0=800;v.y1=Math.max(3200,Math.ceil((max+100)/100)*100);if(zoom)v=zoom}
+  else{const p=10**Math.floor(Math.log10(max/5||1));step=Math.max(1,p*([1,2,5,10].find(m=>max/(p*m)<=6)));v.y1=Math.ceil(max/step)*step}
+  const per=(pw-24)/(v.x1-v.x0),X=k=>n>1?12+(k-v.x0)*per:pw/2,Y=y=>8+(H-16)*(1-(y-v.y0)/(v.y1-v.y0));
+  if(rating){ticks=BANDS.map(b=>b[0]).filter(y=>y>v.y0&&y<v.y1);if(ticks.length<3){ticks=[];for(let y=Math.ceil(v.y0/100)*100;y<=v.y1;y+=100)ticks.push(y)}}
+  else for(let y=0;y<=v.y1;y+=step)ticks.push(y);
+  const bg=rating?BANDS.map(([a,c],i)=>{const top=Y(BANDS[i+1]?.[0]??9000),bot=Y(i?a:0);return `<rect width="${pw}" y="${top}" height="${bot-top+.5}" fill="${c}"/>`}).join(''):ticks.map(y=>`<line x2="${pw}" y1="${Y(y)}" y2="${Y(y)}" stroke="#8883"/>`).join('');
+  const every=Math.max(1,Math.ceil(80/per)),shown=weeks.map((w,k)=>k).filter(k=>k%every===0&&X(k)>=0&&X(k)<=pw);
   const lines=series.map((l,i)=>{
-    const pts=l.map((v,k)=>v==null?null:[X(k),Y(v),v,k]).filter(Boolean),path=pts.map(p=>p[0]+','+p[1]).join(' ');
-    return `<polyline points="${path}" fill="none" stroke="#fff" stroke-width="4"/><polyline points="${path}" fill="none" stroke="${COL[i]}" stroke-width="2"/>`+pts.map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="3.5" fill="#fff" stroke="${COL[i]}" stroke-width="2"><title>${esc(team[i].h)} · tuần ${iso(weeks[p[3]])}: ${num(p[2])}</title></circle>`).join('');
+    const pts=l.map((y,k)=>y==null?null:[X(k),Y(y),y,k]).filter(Boolean);
+    return `<g class="ln"><polyline points="${pts.map(p=>p[0]+','+p[1]).join(' ')}" fill="none" stroke="${COL[i]}" stroke-width="2.5" stroke-linejoin="round"/>${pts.map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="4" fill="#fff" stroke="${COL[i]}" stroke-width="2.5"><title>${esc(team[i].h)} · tuần ${iso(weeks[p[3]])}: ${num(p[2])}</title></circle>`).join('')}</g>`;
   }).join('');
-  const every=Math.ceil(80/((W-20)/Math.max(1,weeks.length-1)));
-  return `<div class="box"><b>${title}</b><div style="display:flex;margin-top:8px"><svg width="44" height="${H+20}">${ticks.map(v=>`<text x="40" y="${Y(v)+4}" text-anchor="end">${v}</text>`).join('')}</svg><div class="scroll hs" style="flex:1"><svg width="${W}" height="${H+20}">${bg}${ticks.map(v=>`<line x2="${W}" y1="${Y(v)}" y2="${Y(v)}" stroke="#8884"/>`).join('')}${lines}${weeks.map((w,k)=>k%every?'':`<text x="${X(k)}" y="${H+14}" text-anchor="${k?'middle':'start'}">${iso(w).slice(2)}</text>`).join('')}</svg></div></div></div>`;
+  return `<b>${title}</b>${rating?' <small class="hint">Lăn chuột để zoom, kéo để di chuyển, nhấp đúp để đặt lại</small>':''}<svg width="${W}" height="${H+20}" style="margin-top:8px">${ticks.map(y=>`<text x="40" y="${Y(y)+4}" text-anchor="end">${y}</text>`).join('')}<svg class="plot" x="44" width="${pw}" height="${H}">${bg}${shown.map(k=>`<line x1="${X(k)}" x2="${X(k)}" y2="${H}" stroke="#0002"/>`).join('')}${lines}</svg>${shown.map(k=>`<text x="${clamp(X(k)+44,70,W-28)}" y="${H+14}" text-anchor="middle">${iso(weeks[k]).slice(2)}</text>`).join('')}</svg>`;
+}
+const avg=l=>{const r=l.filter(p=>p.r);return r.length?Math.round(r.reduce((s,p)=>s+p.r,0)/r.length):null};
+const METRICS=[['Rating trung bình trong tuần',avg,true],['Điểm trong tuần',l=>l.length?Math.round(l.reduce((s,p)=>s+base(p.r),0)):null],['Số bài AC trong tuần',l=>l.length||null]];
+function drawCharts(){
+  const W=$('charts').clientWidth-26;
+  METRICS.forEach(([t,f,rating],j)=>$('c'+j).innerHTML=lineChart(t,H1.weeks,H1.by.map((m,i)=>H1.weeks.map(w=>w<H1.starts[i]?null:f(m[w]||[]))),rating,W));
+}
+function drawStats(){
+  const w=H1.weeks[H1.weeks.length-1-back];
+  $('stats').innerHTML=`<p class="hint">Tuần ${iso(w)} đến ${iso(w+6)}</p>`+METRICS.map(([t,f])=>`<div class="box"><b>${t}</b>${team.map((u,i)=>({u,i,v:f(H1.by[i][w]||[])})).sort((a,b)=>(b.v??-1)-(a.v??-1)).map((x,k)=>`<div class="st">${x.v==null?'<span class="place">–</span>':medal(k)}${avatar(x.u,x.i)}<span>${name(x.u)}</span><b>${x.v==null?'–':num(x.v)}</b></div>`).join('')}</div>`).join('');
 }
 function showHist(){
   const wk=t=>{const d=dayOf(t);return d-(d+3)%7},starts=ACS.map(a=>a.length?wk(Math.min(...a.map(p=>p.t))):Infinity),first=Math.min(...starts);
-  if(!isFinite(first)){$('p-hist').innerHTML='<p>Chưa có dữ liệu. Bấm Update trước.</p>';return}
+  if(!isFinite(first)){$('p-hist').innerHTML='<p>Chưa có dữ liệu.</p>';return}
   const weeks=[];for(let w=first;w<=wk(Date.now()/1000);w+=7)weeks.push(w);
   const by=ACS.map(a=>{const m={};a.forEach(p=>(m[wk(p.t)]??=[]).push(p));return m});
-  const make=f=>by.map((m,i)=>weeks.map(w=>w<starts[i]?null:f(m[w]||[])));
-  $('p-hist').innerHTML=`<p>${team.map((u,i)=>`<span class="lg">${avatar(u,i)} <b style="color:${COL[i]}">━ ${esc(u.h)}</b></span>`).join('')}</p>`
-    +lineChart('Rating trung bình trong tuần',weeks,make(l=>{const r=l.filter(p=>p.r);return r.length?Math.round(r.reduce((s,p)=>s+p.r,0)/r.length):null}),true)
-    +lineChart('Điểm trong tuần',weeks,make(l=>Math.round(l.reduce((s,p)=>s+base(p.r),0))))
-    +lineChart('Số bài AC trong tuần',weeks,make(l=>l.length));
-  document.querySelectorAll('.hs').forEach(e=>e.scrollLeft=e.scrollWidth);
+  H1={weeks,starts,by};zoom=null;back=Math.min(back,weeks.length-1);
+  $('p-hist').innerHTML=`<p>${team.map((u,i)=>`<span class="lg">${avatar(u,i)} <b style="color:${COL[i]}">━ ${esc(u.h)}</b></span>`).join('')}</p><div class="hg"><div id="charts">${METRICS.map((m,j)=>`<div class="box" id="c${j}"></div>`).join('')}</div><aside><label>Xem số liệu <select id="wsel">${weeks.map((w,k)=>`<option value="${k}" ${k===back?'selected':''}>${k?k+' tuần trước':'Tuần hiện tại'}</option>`).join('')}</select></label><div id="stats"></div></aside></div>`;
+  drawCharts();drawStats();
 }
+// zoom biểu đồ rating
+function setZoom(x0,y0,xs,ys){
+  const fx=Math.max(1,H1.weeks.length-1),top=Math.max(3200,...H1.by.flatMap(m=>Object.values(m).map(l=>(avg(l)||0)+100)));
+  xs=clamp(xs,Math.min(2,fx),fx);ys=clamp(ys,200,top-800);x0=clamp(x0,0,fx-xs);y0=clamp(y0,800,top-ys);
+  zoom={x0,x1:x0+xs,y0,y1:y0+ys};drawCharts();
+}
+const view0=()=>zoom||{x0:0,x1:Math.max(1,H1.weeks.length-1),y0:800,y1:Math.max(3200,...H1.by.flatMap(m=>Object.values(m).map(l=>Math.ceil(((avg(l)||0)+100)/100)*100)))};
+const frac=(e)=>{const r=$('c0').querySelector('.plot').getBoundingClientRect(),b=$('c0').querySelector('svg').getBoundingClientRect();return {x:clamp((e.clientX-b.left-44)/(b.width-44),0,1),y:clamp(1-(e.clientY-b.top)/420,0,1),w:b.width-44,in:e.clientX>b.left+44&&e.clientY<b.top+420&&e.clientY>b.top,r}};
+$('p-hist').addEventListener('wheel',e=>{
+  if(!e.target.closest('#c0 svg'))return;const f=frac(e);if(!f.in)return;e.preventDefault();
+  const v=view0(),k=e.deltaY<0?.8:1.25,xs=v.x1-v.x0,ys=v.y1-v.y0;
+  setZoom(v.x0+f.x*xs*(1-k),v.y0+f.y*ys*(1-k),xs*k,ys*k);
+},{passive:false});
+let drag=null;
+$('p-hist').addEventListener('pointerdown',e=>{if(e.target.closest('#c0 svg'))drag={x:e.clientX,y:e.clientY,v:view0(),w:frac(e).w}});
+addEventListener('pointermove',e=>{if(!drag||Math.abs(e.clientX-drag.x)+Math.abs(e.clientY-drag.y)<4)return;const {v,w}=drag,xs=v.x1-v.x0,ys=v.y1-v.y0;setZoom(v.x0-(e.clientX-drag.x)/w*xs,v.y0+(e.clientY-drag.y)/420*ys,xs,ys)});
+addEventListener('pointerup',()=>drag=null);addEventListener('pointercancel',()=>drag=null);
+$('p-hist').addEventListener('dblclick',e=>{if(e.target.closest('#c0 svg')){zoom=null;drawCharts()}});
+$('p-hist').addEventListener('change',e=>{if(e.target.id==='wsel'){back=+e.target.value;drawStats()}});
+addEventListener('resize',()=>{if(H1&&!$('p-hist').hidden&&$('charts'))drawCharts()});
 function showTags(){
   const m={};probs.forEach(p=>p.g.forEach(g=>(m[g]??=[]).push(p)));
   const rows=Object.entries(m).map(([g,l])=>{const top=l.map(p=>p.r).filter(Boolean).sort((a,b)=>b-a).slice(0,20);return {g,n:l.length,score:Math.round(l.reduce((s,p)=>s+base(p.r),0)),power:top.length?Math.round(top.reduce((a,b)=>a+b)/top.length):0}}).sort((a,b)=>weakFirst?a[by]-b[by]:b[by]-a[by]);
