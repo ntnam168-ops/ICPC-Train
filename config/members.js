@@ -21,6 +21,27 @@ window.CONFIG={
      "hash": "d9cc1a3a3e378846c25a21075a914f9be508559af7cc51200aa37752ecee88ac"
     }
    ]
+  },
+  {
+   "name": "Team 2",
+   "start": "2026-12-24",
+   "members": [
+    {
+     "handle": "tuyen.n.v",
+     "salt": "9eaac592-a09a-4d23-b971-703b430d2a34",
+     "hash": "33005f6f45c0a0becb88b9db31cf8613d31d99e8a44aed69c5fe2c0ec7641733"
+    },
+    {
+     "handle": "nomious",
+     "salt": "49da4e6b-95aa-4816-88de-6bfe315870e9",
+     "hash": "1e3fce2fe962ae867ee7c781d952563adb63dea553cc3b63e7f95a32cccb155d"
+    },
+    {
+     "handle": "kubo36",
+     "salt": "54717c44-3d3a-4963-bc8b-93d1c3b4cffd",
+     "hash": "2966ae0dcb1717572541b188cd7d470bcdeaaf13cd1e62d8a64d8a156031cd33"
+    }
+   ]
   }
  ]
 };
