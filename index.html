@@ -111,13 +111,14 @@ td:first-child{border-left:4px solid var(--c)}
 /* nhiệm vụ tuần */
 .tw{font-family:"Be Vietnam Pro",system-ui,sans-serif;padding:16px 28px 24px}
 .tw .mono,.tw .rt,.tw .tg,.tw .new{font-family:"JetBrains Mono",ui-monospace,monospace}
-.tw h3{font-size:16px;margin:22px 0 10px}
+.tw h3{font-size:16px;margin:30px 0 12px}
 .tw-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px}
-.tw-head h2{margin:0;font-size:24px}
+#p-task h2.tw-title{font-family:"Be Vietnam Pro",system-ui,sans-serif;font-size:26px;margin:28px 0 14px}
+.tw-cd{color:var(--mut)}.tw-cd b{color:var(--fg);font-size:18px;margin-left:6px}
 .tw-score{color:var(--mut);font-size:16px;font-weight:700}.tw-score b{color:var(--fg);font-size:28px;margin-right:6px}
-.tw-bar{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin:12px 0}
-.tw-bar span{height:10px;border-radius:5px;background:var(--line);overflow:hidden}.tw-bar i{display:block;height:100%;background:#2ea44f}
-.tw-mem,.tw-legend{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;margin-top:10px}
+.tw-bar{display:flex;height:22px;border-radius:11px;overflow:hidden;background:var(--line);margin:22px 0 0}.tw-bar i{display:block;height:100%}
+.tw-rest{margin-left:auto;color:var(--mut)}
+.tw-mem,.tw-legend{display:flex;flex-wrap:wrap;align-items:center;gap:10px 24px;margin-top:22px}
 .tw-legend{color:var(--mut);font-size:13px}
 .rt{display:inline-block;min-width:56px;padding:4px 8px;border-radius:6px;background:var(--c);color:#111;font-weight:700;font-size:13px;text-align:center}
 .bqs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
@@ -310,6 +311,12 @@ function showTasks(){
   $('p-task').innerHTML=`<h2>Nhiệm vụ ngày: ${count}/3${count>=3?' <span class="ok">✓ Hoàn thành</span>':''}</h2><div class="g3">${cards}</div>
 ${weekHtml(weekly(d-(d+3)%7))}`;
 }
+// còn lại đến 00:00 thứ Hai (giờ Việt Nam)
+function left(end){
+  const s=Math.max(0,Math.floor(end-Date.now()/1000)),p=v=>String(v).padStart(2,'0');
+  return `${Math.floor(s/86400)} ngày ${p(Math.floor(s/3600)%24)}:${p(Math.floor(s/60)%60)}:${p(s%60)}`;
+}
+setInterval(()=>{const e=$('tw-cd');if(!e)return;if(Date.now()/1000>=e.dataset.end)showTasks();else e.textContent=left(+e.dataset.end)},1000);
 function weekHtml(list){
   const done=list.filter(q=>q.by),sum=l=>l.reduce((a,q)=>a+q.pts,0),now=sum(done);
   const newest=done.reduce((a,q)=>!a||q.by.t>a.by.t?q:a,null),tag=q=>q===newest?'<span class="new">NEW</span>':'';
@@ -317,10 +324,11 @@ function weekHtml(list){
   const bonus=list.filter(q=>q.bonus).sort((a,b)=>b.bonus-a.bonus),rest=list.filter(q=>!q.bonus);
   const card=q=>`<div class="bq b${q.bonus}">${q.bonus===3?'<i>✦</i><i>✦</i><i>✦</i>':''}<div class="top"><b>✦ AC 1 bài ≥ ${q.r}</b>${tag(q)}<b class="pt">+${num(q.pts)}</b></div><div class="who2">${q.by?`<b>✓ Đã AC</b> ${avatar(team[q.i],q.i)}`:'Chưa ai làm <span class="av no"></span>'}</div></div>`;
   const row=q=>`<div class="q ${q.by?'done':''}">${chip(q.r)}<b>AC 1 bài ≥ ${q.r}</b>${q.g?`<span class="tg">${esc(q.g)}</span>`:''}${tag(q)}<span class="pt mono">${q.by?'+':''}${num(q.pts)}</span>${q.by?avatar(team[q.i],q.i):'<span class="av no"></span>'}</div>`;
-  return `<div class="box tw"><div class="tw-head"><h2>Nhiệm vụ tuần của team ${now>=2e4?'🏆':''}</h2><span class="tw-score mono"><b>${num(now)}</b>/ ${num(20000)} điểm</span></div>
-<div class="tw-bar">${[0,1,2,3,4].map(k=>`<span><i style="width:${Math.max(0,Math.min(1,now/4000-k))*100}%"></i></span>`).join('')}</div>
+  const end=(dayOf(Date.now()/1000)-(dayOf(Date.now()/1000)+3)%7+7)*86400-25200;
+  return `<h2 class="tw-title">NHIỆM VỤ TUẦN ${now>=2e4?'🏆':''}</h2><div class="box tw"><div class="tw-head"><span class="tw-cd">Reset sau <b class="mono" id="tw-cd" data-end="${end}">${left(end)}</b></span><span class="tw-score mono"><b>${num(now)}</b>/ ${num(20000)} điểm</span></div>
+<div class="tw-bar">${team.map((u,i)=>`<i style="width:${sum(done.filter(q=>q.i===i))/Math.max(2e4,now)*100}%;background:${COL[i]}" title="${esc(u.h)}"></i>`).join('')}</div>
+<div class="tw-mem">${team.map((u,i)=>{const l=done.filter(q=>q.i===i);return `<span>${avatar(u,i)} <span style="color:${COL[i]}">${esc(u.h)}</span>: <b>${num(sum(l))}</b> (${l.length} bài)</span>`}).join('')}<span class="tw-rest">${now<2e4?'còn '+num(2e4-now)+' điểm':'đã đạt mốc'}</span></div>
 <div class="tw-legend">Màu rating: ${BANDS.map(([r])=>chip(r||800)).join('')}</div>
-<div class="tw-mem">${team.map((u,i)=>{const l=done.filter(q=>q.i===i);return `<span>${avatar(u,i)} ${esc(u.h)}: <b>${num(sum(l))}</b> (${l.length} bài)</span>`}).join('')}</div>
 <h3>Bonus · ${bonus.filter(q=>q.by).length}/3</h3><div class="bqs">${bonus.map(card).join('')}</div>
 ${[['Đã hoàn thành',rest.filter(q=>q.by)],['Chưa hoàn thành',rest.filter(q=>!q.by)]].map(([title,l])=>`<h3>${title} · ${l.length}</h3><div>${l.map(row).join('')}</div>`).join('')}</div>`;
 }
