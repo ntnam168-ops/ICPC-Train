@@ -1,7 +1,13 @@
 /* Chat nổi cho AC Hunter. Dùng CFG, me, team, SET có sẵn trong index.html.
-   Để trống FIREBASE = chạy thử, tin chỉ đồng bộ giữa các tab trên cùng một máy. Cách bật thật: xem CHAT.md */
+   Đặt FIREBASE=null để chạy thử, khi đó tin chỉ đồng bộ giữa các tab trên cùng một máy */
 (()=>{
-const FIREBASE=null; // {apiKey:'…',authDomain:'…',databaseURL:'…',projectId:'…',appId:'…'}
+const FIREBASE={
+  apiKey:'AIzaSyDeZRhQIXkPpNNz11mZARNYdnPqQBZQIps',
+  authDomain:'chat-f29c5.firebaseapp.com',
+  databaseURL:'https://chat-f29c5-default-rtdb.asia-southeast1.firebasedatabase.app',
+  projectId:'chat-f29c5',
+  appId:'1:576145283738:web:9bbcf6b7e2f8c27dd45d23'
+};
 const $=(t,p={},...c)=>{const e=Object.assign(document.createElement(t),p);e.append(...c);return e};
 const css=$('style',{textContent:`
 #cb{position:fixed;right:18px;bottom:18px;width:54px;height:54px;border-radius:50%;z-index:15;font-size:24px;background:var(--card);border:1px solid var(--line);box-shadow:0 6px 20px #0004;cursor:pointer}
@@ -98,4 +104,27 @@ async function start(){
 // hiện nút chat sau khi đăng nhập
 const main=document.querySelector('main'),check=()=>{const ok=!main.hidden&&CFG&&me>=0;btn.hidden=!ok;if(!ok)win.hidden=true;else if(!started)start()};
 new MutationObserver(check).observe(main,{attributes:true,attributeFilter:['hidden']});check();
+})();
+
+// Tự cập nhật: 2 phút hỏi version.txt một lần. Có bản mới thì tab đang ẩn tự tải lại, tab đang xem hiện nút.
+(()=>{
+let first,stale=false,bar;
+const busy=()=>!!document.querySelector('#ci')?.value.trim();
+const apply=()=>{
+  if(!stale)return;
+  if(document.hidden&&!busy()){location.reload();return}
+  if(bar)return;
+  bar=Object.assign(document.createElement('button'),{type:'button',textContent:'Có bản mới, bấm để tải lại',onclick:()=>location.reload()});
+  bar.style.cssText='position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:99;padding:8px 16px';
+  document.body.append(bar);
+};
+const check=async()=>{
+  try{
+    const res=await fetch('version.txt?t='+Date.now(),{cache:'no-store'});
+    if(res.ok){const v=(await res.text()).trim();first??=v;stale=v!==first}
+  }catch{}
+  apply();
+};
+check();setInterval(check,120000);
+document.addEventListener('visibilitychange',apply);
 })();
