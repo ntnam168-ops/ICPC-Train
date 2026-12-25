@@ -11,13 +11,20 @@ jobs:
     environment: github-pages
     steps:
       - uses: actions/checkout@v4
+        with: {ref: main}
       - run: node scripts/save.mjs
       - name: Commit lịch sử
         run: |
           git config user.name github-actions
           git config user.email github-actions@users.noreply.github.com
           git add data
-          git diff --cached --quiet || (git commit -m "Lưu sao" && git push)
+          git diff --cached --quiet || (git commit -m "Lưu sao" && git pull --rebase && git push)
+      - name: Ghi mã phiên bản (chỉ đổi khi code hoặc danh sách team đổi)
+        if: ${{ !cancelled() }}
+        run: cat index.html quan-tri.html chat.js config/members.js | sha256sum | cut -c1-12 > version.txt
+      - name: Gắn phiên bản vào file js để trình duyệt tải bản mới
+        if: ${{ !cancelled() }}
+        run: sed -i -E "s#src=\"(chat\.js|config/members\.js|data/history\.js)\"#src=\"\1?v=$GITHUB_RUN_ID\"#g" index.html quan-tri.html
       - if: ${{ !cancelled() }}
         uses: actions/upload-pages-artifact@v3
         with: {path: .}
