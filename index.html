@@ -177,7 +177,7 @@ td:first-child{border-left:4px solid var(--c)}
 <div class="box row" style="display:block"><b>Problems Solved</b><div class="scroll"><div id="chart"></div></div></div>
 <div class="box row">Độ khó từ <select id="lo"></select> đến <select id="hi"></select><button id="apply">Lọc</button><button id="reset">Đặt lại</button><button type="button" id="rand">🎲 Bốc bài ngẫu nhiên</button></div>
 <div class="row"><input id="q" placeholder="Tìm bài"><span id="who"></span><select id="tagsel"></select><span id="tagon"></span><select id="mode"><option value="any">Bất kỳ tag</option><option value="all">Đủ mọi tag</option></select><span id="chips"></span><label><input type="checkbox" id="hide"> Ẩn bài tôi đã AC</label></div>
-<div class="scroll"><table><thead><tr><th>#</th><th>Bài</th><th><button id="sort">Rating ↕</button></th><th>Team AC</th><th>Tags</th></tr></thead><tbody id="list"></tbody></table></div>
+<div class="scroll"><table><thead><tr><th>#</th><th>Bài</th><th><button id="sort">Rating ↕</button></th><th>Team AC</th><th>Tags</th><th>AC mới nhất</th></tr></thead><tbody id="list"></tbody></table></div>
 <div class="row" style="justify-content:center;margin-top:12px"><button id="prev">Trước</button><span id="page"></span><button id="next">Sau</button></div></div>
 </main>
 <script src="config/members.js"></script>
@@ -531,12 +531,17 @@ function render(){
   const at={};
   for(const p of (view<0?ACS:[ACS[view]]).flat())at[p.k]=Math.max(at[p.k]||0,p.t);
   const rows=base.filter(p=>!need||p.who.size===need).sort((a,b)=>(ord===0?at[b.k]-at[a.k]:ord===1?b.r-a.r:a.r-b.r)||a.c-b.c||a.x.localeCompare(b.x));
+  // ai trong team AC bài này gần nhất (tính theo lần AC đầu của mỗi người)
+  const lastBy={};
+  ACS.forEach((a,i)=>a.forEach(x=>{if(!lastBy[x.k]||x.t>lastBy[x.k].t)lastBy[x.k]={i,t:x.t}}));
+  const ago=t=>{const s=Math.max(0,Date.now()/1000-t),n=today()-dayOf(t);return s<60?'vừa xong':s<3600?Math.floor(s/60)+' phút trước':s<86400?Math.floor(s/3600)+' giờ trước':n<=1?'hôm qua':n<7?n+' ngày trước':new Date(t*1000).toLocaleDateString('vi')};
+  const lastCell=k=>{const l=lastBy[k];return l?`<div style="display:flex;align-items:center;gap:8px;white-space:nowrap">${avatar(team[l.i],l.i)}<span>${esc(team[l.i].h)}<br><small>${ago(l.t)}</small></span></div>`:''};
   const size=+$('size').value,pages=Math.max(1,Math.ceil(rows.length/size));
   page=Math.min(page,pages-1);
   $('list').innerHTML=rows.slice(page*size,(page+1)*size).map((p,j)=>{
     const url='https://codeforces.com/'+(p.c>=1e5?'gym/':'contest/')+p.c;
-    return `<tr style="--c:${color(p.r)}"><td>${page*size+j+1}</td><td><b>${p.c}${esc(p.x)}</b> <a href="${url}/problem/${esc(p.x)}" target="_blank">${esc(p.n)}</a></td><td><span class="r">${p.r||'?'}</span></td><td>${team.map((u,i)=>p.who.has(i)?avatar(u,i):'<span class="av no"></span>').join(' ')} ${p.who.size}/${team.length}</td><td>${p.g.map(g=>`<span class="t">${esc(g)}</span>`).join('')}</td></tr>`;
-  }).join('')||'<tr><td colspan="5">Không có bài nào. Nhập handle hoặc nới bộ lọc.</td></tr>';
+    return `<tr style="--c:${color(p.r)}"><td>${page*size+j+1}</td><td><b>${p.c}${esc(p.x)}</b> <a href="${url}/problem/${esc(p.x)}" target="_blank">${esc(p.n)}</a></td><td><span class="r">${p.r||'?'}</span></td><td>${team.map((u,i)=>p.who.has(i)?avatar(u,i):'<span class="av no"></span>').join(' ')} ${p.who.size}/${team.length}</td><td>${p.g.map(g=>`<span class="t">${esc(g)}</span>`).join('')}</td><td>${lastCell(p.k)}</td></tr>`;
+  }).join('')||'<tr><td colspan="6">Không có bài nào. Nhập handle hoặc nới bộ lọc.</td></tr>';
   $('page').textContent=`${page+1}/${pages} · ${rows.length} bài`;
 }
 
