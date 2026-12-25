@@ -317,9 +317,8 @@ function weekly(mon){
     for(let k=0;k<n;k++)list.push({r:rs[list.length],pts,g:k<plain?null:COMMON[Math.floor(rand()*COMMON.length)]})});
   // 3 bài bonus ở max+500, +600, +700; điểm cộng thêm ngoài 20000
   [[500,500],[600,750],[700,1250]].forEach(([o,pts],k)=>list.push({r:clip(max+o),pts,g:null,bonus:k+1}));
-  const all=ACS.flatMap((a,i)=>a.filter(p=>dayOf(p.t)>=mon&&dayOf(p.t)<mon+7).map(p=>({...p,i}))).sort((a,b)=>a.t-b.t),seen=new Set();
+  const all=ACS.flatMap((a,i)=>a.filter(p=>dayOf(p.t)>=mon&&dayOf(p.t)<mon+7).map(p=>({...p,i}))).sort((a,b)=>a.t-b.t);
   for(const p of all){
-    if(seen.has(p.k))continue;seen.add(p.k);
     const q=list.filter(q=>!q.by&&p.r>=q.r&&(!q.g||p.g.includes(q.g))).sort((a,b)=>b.pts-a.pts||b.r-a.r||!!b.g-!!a.g)[0];
     if(q){q.by=p;q.i=p.i}
   }
