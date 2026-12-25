@@ -4,7 +4,7 @@
 const SITE_KEY='6LeXN1AuAAAAAFKHmhsnB2Ck14_w50xwLOUTnLx8'; // reCAPTCHA Enterprise, khoá công khai
 const SDK='https://www.gstatic.com/firebasejs/13.5.1/firebase-';
 const GEMINI=['gemini-3.5-flash-lite','gemini-3.1-flash-lite','gemini-3.8-flash'];
-const TYPES={gemini:'Gemini',groq:'Groq',openrouter:'OpenRouter',openai:'OpenAI',anthropic:'Anthropic',custom:'Khác (kiểu OpenAI)'};
+const TYPES={gemini:'Gemini',groq:'Groq',openrouter:'OpenRouter',openai:'OpenAI',anthropic:'Claude (Anthropic)',custom:'Khác (kiểu OpenAI)'};
 const URLS={groq:'https://api.groq.com/openai/v1',openrouter:'https://openrouter.ai/api/v1',openai:'https://api.openai.com/v1'};
 
 const $=(t,p={},...c)=>{const e=Object.assign(document.createElement(t),p);e.append(...c);return e};
@@ -20,7 +20,7 @@ document.head.append($('style',{textContent:`
 .ap{display:block;margin-top:6px;white-space:normal}.ap .r{margin-left:6px}.ap small{margin-top:2px}
 #af{display:flex;gap:6px;padding:8px}#ai{flex:1;min-width:0}
 #ak .k{display:flex;gap:6px;align-items:center;margin-bottom:6px}#ak .k span{flex:1;min-width:0;overflow-wrap:anywhere}
-#ak form{display:grid;gap:6px;margin-top:12px}#ak p{color:var(--mut);font-size:12px}`}));
+#ak form{display:grid;gap:6px;margin-top:12px}#ak p{color:var(--mut);font-size:12px;white-space:pre-wrap;overflow-wrap:anywhere}#ak .hide{-webkit-text-security:disc}`}));
 
 const btn=$('button',{id:'ab',type:'button',hidden:true,title:'Trợ lý AI'},'🤖');
 const list=$('div',{id:'al'}),panel=$('div',{id:'ak',hidden:true});
@@ -72,14 +72,36 @@ async function swap(i,j){
 const type=$('select',{},...Object.entries(TYPES).map(([v,t])=>$('option',{value:v,textContent:t})));
 const model=$('input',{placeholder:'Tên model (bắt buộc)',required:true,autocomplete:'off'});
 const url=$('input',{placeholder:'URL, vd https://.../v1',hidden:true,type:'url'});
-const secret=$('input',{placeholder:'API key',required:true,type:'password',autocomplete:'off'});
-type.onchange=()=>{url.hidden=type.value!=='custom';url.required=!url.hidden};
-const addForm=$('form',{},type,model,url,secret,$('button',{textContent:'Lưu key'}));
+// không dùng type=password vì trình duyệt sẽ tự điền mật khẩu đăng nhập vào đây
+const secret=$('input',{placeholder:'API key',required:true,className:'hide',name:'ai-api-key',autocomplete:'off',spellcheck:false});
+const DEFAULT={gemini:'gemini-3.5-flash-lite',anthropic:'claude-haiku-5-5'};
+const status=$('p'),saveBtn=$('button',{textContent:'Kiểm tra và lưu'});
+type.onchange=()=>{url.hidden=type.value!=='custom';url.required=!url.hidden;model.value=DEFAULT[type.value]||'';status.textContent=''};
+type.onchange();
+const addForm=$('form',{},type,model,url,secret,saveBtn,status);
 addForm.onsubmit=async e=>{e.preventDefault();
+  const k={type:type.value,model:model.value.trim(),url:type.value==='custom'?url.value.trim():'',key:secret.value.trim()};
+  if(/^(sk-|AIza|AQ\.|gsk_)/.test(k.model)||k.model.length>80){status.textContent='Ô "Tên model" đang giống một API key. Key phải dán vào ô "API key".';return}
+  saveBtn.disabled=true;status.textContent='Đang gọi thử…';
+  let note='Key hợp lệ, đã lưu.';
+  try{await callKey(k,'Reply with one word: ok',[{role:'user',content:'ok'}])}
+  catch(err){
+    // 429: key đúng nhưng đang hết lượt, vẫn lưu
+    if(err.status!==429){console.warn(err);status.textContent='Key không dùng được, chưa lưu.\n'+reason(err);saveBtn.disabled=false;return}
+    note='Đã lưu. Key đang bị giới hạn (429): hết lượt hoặc tài khoản chưa có tiền.';
+  }
   try{const {D,db}=await firebase();
-    await D.push(D.ref(db,'aiKeys'),{type:type.value,model:model.value.trim(),url:type.value==='custom'?url.value.trim():'',key:secret.value.trim(),order:Date.now()});
-    model.value=url.value=secret.value='';
-  }catch(err){console.error(err);alert('Chưa lưu được key. Kiểm tra Rules trên Firebase.')}};
+    await D.push(D.ref(db,'aiKeys'),{...k,order:Date.now()});
+    secret.value='';status.textContent=note;
+  }catch(err){console.error(err);status.textContent='Chưa lưu được key. Kiểm tra Rules trên Firebase.'}
+  saveBtn.disabled=false;
+};
+function reason(err){
+  const t=String(err.message);
+  if(!err.status)return 'Không gọi được (mạng, URL sai, hoặc dịch vụ chặn gọi từ trình duyệt).';
+  const hint={400:'Key hoặc tên model sai.',401:'Sai API key.',403:'Key không có quyền dùng.',404:'Không có model này.'}[err.status]||'';
+  return (hint+' '+t.slice(0,200)).trim();
+}
 panel.append($('p',{textContent:'Gemini miễn phí của web luôn được dùng trước. Key dưới đây chỉ dùng khi nó hết lượt. Cả hai team dùng chung và ai vào web cũng đọc được, nên chỉ dán key miễn phí.'}),note,keyList,addForm);
 
 /* ---------- Gọi AI, tự chuyển khi hết lượt ---------- */
