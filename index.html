@@ -288,9 +288,21 @@ function match(ts,pool){
 const acOn=(i,d)=>ACS[i].filter(p=>dayOf(p.t)===d).sort((a,b)=>a.t-b.t);
 const solve=(i,d)=>match(tasks(i,d),acOn(i,d));
 const iso=d=>new Date(d*864e5).toISOString().slice(0,10);
+// đủ 3 lượt trong ngày, tính cả nhiệm vụ đã "Làm mới": xong mục nào thì mục đó sang đề kế tiếp
+function full(i,d){
+  if(solve(i,d).every(q=>q.done))return true;
+  let pool=acOn(i,d),count=0;
+  const round=[0,0,0];
+  while(count<3){
+    const res=match(SLOTS.map(s=>tasks(i,d,round[s])[s]),pool);
+    if(!res.some(q=>q.done))return false;
+    res.forEach((q,s)=>{if(q.done){count++;round[s]++;pool=pool.filter(p=>p.k!==q.hit.k)}});
+  }
+  return true;
+}
 function stars(i){
   const saved=new Set(window.HISTORY?.days?.[team[i].h.toLowerCase()]),t=today();
-  for(let d=dayOf(Date.parse(CFG.start+'T00:00:00+07:00')/1000);d<=t;d++)if(solve(i,d).every(q=>q.done))saved.add(iso(d));
+  for(let d=dayOf(Date.parse(CFG.start+'T00:00:00+07:00')/1000);d<=t;d++)if(full(i,d))saved.add(iso(d));
   let run=0;for(let d=saved.has(iso(t))?t:t-1;saved.has(iso(d));d--)run++;
   return {n:saved.size,run};
 }
