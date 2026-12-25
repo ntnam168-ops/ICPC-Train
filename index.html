@@ -278,25 +278,28 @@ function tasks(i,d,round=0){
   const weak=[...COMMON].sort((a,b)=>(sc[a]||0)-(sc[b]||0)).slice(0,6);
   return [{n:'Khởi động',r:pick(x,r=>r<=x,rand)},{n:'Chủ đề',r:pick(x,()=>true,rand),g:weak[Math.floor(rand()*6)]},{n:'Thử thách',r:pick(x,r=>r>=x,rand)}];
 }
-// Phát lại các bài AC lần đầu trong ngày theo thứ tự thời gian, xong mục nào tự đổi đề mục đó.
-// Mỗi bài chỉ tính cho một nhiệm vụ: ưu tiên Chủ đề, rồi đến rating cao hơn.
-function daily(i,d){
-  const quest=(s,n)=>({...tasks(i,d,n)[s],s}),round=[0,0,0],cur=[0,1,2].map(s=>quest(s,0)),done=[],spare=[];
-  const fit=(q,p)=>p.r>=q.r&&(!q.g||p.g.includes(q.g));
-  for(const p of ACS[i].filter(p=>dayOf(p.t)===d).sort((a,b)=>a.t-b.t)){
-    spare.push(p);
-    for(let k=0;k<spare.length;k++){
-      const hit=spare[k],q=cur.filter(q=>fit(q,hit)).sort((a,b)=>!!b.g-!!a.g||b.r-a.r)[0];
-      if(!q)continue;
-      done.push({...q,hit});spare.splice(k,1);
-      cur[q.s]=quest(q.s,++round[q.s]);
-      k=-1; // đề mới có thể khớp với bài còn dư
-    }
-  }
-  return {cur,done};
+// mỗi nhiệm vụ cần một bài AC lần đầu khác nhau trong ngày
+function match(ts,pool){
+  const used=new Set(),hit=[];
+  ts.map((q,k)=>[q,k]).sort((a,b)=>b[0].r-a[0].r||!!b[0].g-!!a[0].g).forEach(([q,k])=>{
+    const p=pool.find(p=>!used.has(p.k)&&p.r>=q.r&&(!q.g||p.g.includes(q.g)));if(p){used.add(p.k);hit[k]=p}});
+  return ts.map((q,k)=>({...q,hit:hit[k],done:!!hit[k]}));
 }
+const acOn=(i,d)=>ACS[i].filter(p=>dayOf(p.t)===d).sort((a,b)=>a.t-b.t);
+const solve=(i,d)=>match(tasks(i,d),acOn(i,d));
 const iso=d=>new Date(d*864e5).toISOString().slice(0,10);
-const full=(i,d)=>daily(i,d).done.length>=3;
+// đủ 3 lượt trong ngày, tính cả nhiệm vụ đã "Làm mới": xong mục nào thì mục đó sang đề kế tiếp
+function full(i,d){
+  if(solve(i,d).every(q=>q.done))return true;
+  let pool=acOn(i,d),count=0;
+  const round=[0,0,0];
+  while(count<3){
+    const res=match(SLOTS.map(s=>tasks(i,d,round[s])[s]),pool);
+    if(!res.some(q=>q.done))return false;
+    res.forEach((q,s)=>{if(q.done){count++;round[s]++;pool=pool.filter(p=>p.k!==q.hit.k)}});
+  }
+  return true;
+}
 function stars(i){
   const saved=new Set(window.HISTORY?.days?.[team[i].h.toLowerCase()]),t=today();
   for(let d=dayOf(Date.parse(CFG.start+'T00:00:00+07:00')/1000);d<=t;d++)if(full(i,d))saved.add(iso(d));
@@ -316,6 +319,7 @@ function dedupe(all){
 }
 const badge=i=>{const s=stars(i);return `<small>⭐${s.n} 🔥${s.run} ${s.n>=100?'🥇':s.n>=30?'🥈':s.n>=7?'🥉':''}</small>`};
 const link=p=>`<a href="https://codeforces.com/contest/${p.contestId}/problem/${p.index}" target="_blank" rel="noopener">${p.contestId}${esc(p.index)} ${esc(p.name)}</a> <span class="r" style="--c:${color(p.rating)}">${p.rating}</span>`;
+const refKey=d=>'ref:'+team[me].h+':'+d;
 function weekly(mon){
   const xs=team.map((u,i)=>level(i,mon)),round=x=>Math.round(x/100)*100,clip=r=>Math.max(800,Math.min(3500,r));
   const min=round(Math.min(...xs)),max=round(Math.max(...xs)),lo=clip(min-100),hi=clip(max+300),rand=rng('team'+mon);
@@ -335,15 +339,13 @@ function weekly(mon){
 }
 function showTasks(){
   if(!team.length)return;
-  const d=today(),{cur,done}=daily(me,d),mine=new Set(ACS[me].map(p=>p.k)),solved=new Set(ACS[me].map(p=>p.n+'|'+p.r));
-  const count=done.length,title=q=>`AC 1 bài ${q.g?esc(q.g)+' ':''}≥ ${q.r}`;
-  const rows=done.map((q,n)=>{const [,contestId,index]=q.hit.k.match(/^(\d+)(.+)$/);
-    return `<tr><td>${n+1}</td><td>${q.n}: ${title(q)}</td><td>${link({contestId,index,name:q.hit.n,rating:q.hit.r})}</td><td>${new Date(q.hit.t*1000).toLocaleTimeString('vi',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Ho_Chi_Minh'})}</td></tr>`}).join('');
-  const doneHtml=`<div class="box" style="margin-top:12px;overflow-x:auto"><b>Nhiệm vụ ngày đã hoàn thành (${count})</b>${count?`<table><thead><tr><th>#</th><th>Nhiệm vụ</th><th>Bài đã AC</th><th>Lúc</th></tr></thead><tbody>${rows}</tbody></table>`:'<p>Chưa có nhiệm vụ nào.</p>'}</div>`;
-  const cards=cur.map(q=>{
+  const d=today(),hist=load(refKey(d),[]),used=new Set(hist.map(h=>h.k)),mine=new Set(ACS[me].map(p=>p.k)),solved=new Set(ACS[me].map(p=>p.n+'|'+p.r));
+  const cur=[0,1,2].map(s=>({...tasks(me,d,hist.filter(h=>h.s===s).length)[s],s}));
+  const res=match(cur,acOn(me,d).filter(p=>!used.has(p.k))),count=hist.length+res.filter(q=>q.done).length;
+  const cards=res.map(q=>{
     const c=SET.filter(p=>!mine.has(p.contestId+p.index)&&!solved.has(p.name+'|'+p.rating)&&p.rating>=q.r&&p.rating<=q.r+100&&(!q.g||p.tags.includes(q.g))),rand=rng('s'+me+d+q.n+q.r);
-    return `<div class="box day"><small>${q.n}</small><h3>${title(q)}</h3>${c.length?'Gợi ý: '+link(c[Math.floor(rand()*c.length)]):''}</div>`}).join('');
-  $('p-task').innerHTML=`<h2>Nhiệm vụ ngày: ${Math.min(count,3)}/3${count>=3?' <span class="ok">✓ Hoàn thành</span>':''}</h2><div class="g3">${cards}</div>${doneHtml}
+    return `<div class="box day ${q.done?'done':''}"><small>${q.n}</small><h3>AC 1 bài ${q.g?esc(q.g)+' ':''}≥ ${q.r}</h3>${q.done?`<button data-s="${q.s}" data-k="${esc(q.hit.k)}">🔄 Làm mới</button>`:c.length?'Gợi ý: '+link(c[Math.floor(rand()*c.length)]):''}</div>`}).join('');
+  $('p-task').innerHTML=`<h2>Nhiệm vụ ngày: ${count}/3${count>=3?' <span class="ok">✓ Hoàn thành</span>':''}</h2><div class="g3">${cards}</div>
 ${weekHtml(weekly(d-(d+3)%7))}`;
 }
 // còn lại đến 00:00 thứ Hai (giờ Việt Nam)
@@ -609,6 +611,7 @@ function enter(hash){
 }
 $('login').onsubmit=async e=>{e.preventDefault();const m=window.CONFIG.teams.flatMap(t=>t.members).find(m=>m.handle.toLowerCase()===$('lu').value.trim().toLowerCase()),h=m&&await pw($('lp').value,m.salt);if(m&&h===m.hash)enter(h);else $('lerr').textContent='Sai tên đăng nhập hoặc mật khẩu.'};
 $('out').onclick=()=>{save('session','');location.reload()};
+$('p-task').onclick=e=>{const b=e.target.closest('[data-s]');if(b){const k=refKey(today());save(k,[...load(k,[]),{s:+b.dataset.s,k:b.dataset.k}]);showTasks()}};
 $('p-rank').onclick=e=>{const b=e.target.closest('[data-h]');if(b){location.hash='u-'+b.dataset.h;scrollTo(0,0)}};
 theme();enter(load('session',''));
 </script>
@@ -757,5 +760,6 @@ addEventListener('scroll',()=>sc.style.transform=`scaleX(${scrollY/Math.max(1,do
 sections('fx-up');
 })();
 </script>
+<script src="chat.js"></script>
 </body>
 </html>
