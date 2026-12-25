@@ -70,6 +70,7 @@ input.onkeydown=e=>{if(e.key==='Tab'&&!sug.hidden){e.preventDefault();sug.firstC
 form.onsubmit=async e=>{e.preventDefault();const text=input.value.trim();if(!text||!store)return;input.value='';sug.hidden=true;
   try{await store.send(room,{name:handle,img:team[me]?.img||'',text})}catch{input.value=text;alert('Chưa gửi được tin, thử lại nhé.')}};
 btn.onclick=()=>{win.hidden=!win.hidden;if(!win.hidden){window.Notification&&Notification.permission==='default'&&Notification.requestPermission();input.focus()}draw()};
+document.addEventListener('pointerdown',e=>{if(!win.hidden&&!win.contains(e.target)&&!btn.contains(e.target)){win.hidden=true;draw()}});
 document.addEventListener('visibilitychange',()=>started&&draw());
 
 async function start(){
