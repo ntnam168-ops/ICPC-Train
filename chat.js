@@ -8,11 +8,12 @@ const FIREBASE={
   projectId:'chat-f29c5',
   appId:'1:576145283738:web:9bbcf6b7e2f8c27dd45d23'
 };
+window.FIREBASE=FIREBASE; // ai.js dùng chung cấu hình
 const $=(t,p={},...c)=>{const e=Object.assign(document.createElement(t),p);e.append(...c);return e};
 const css=$('style',{textContent:`
 #cb{position:fixed;right:18px;bottom:18px;width:54px;height:54px;border-radius:50%;z-index:15;font-size:24px;background:var(--card);border:1px solid var(--line);box-shadow:0 6px 20px #0004;cursor:pointer}
 #cb b{position:absolute;top:-4px;right:-4px;background:#e5484d;color:#fff;border-radius:10px;font-size:12px;padding:1px 6px}
-#cw{position:fixed;right:18px;bottom:82px;width:min(350px,calc(100vw - 24px));height:min(480px,calc(100vh - 110px));z-index:15;display:flex;flex-direction:column;background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 40px #0005}
+#cw{position:fixed;right:18px;bottom:146px;width:min(350px,calc(100vw - 24px));height:min(480px,calc(100vh - 170px));z-index:15;display:flex;flex-direction:column;background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 40px #0005}
 #cw[hidden],#cb[hidden],#cs[hidden]{display:none}
 #ct{display:flex;gap:6px;padding:8px;border-bottom:1px solid var(--line)}#ct button{flex:1}#ct .on{background:var(--fg);color:var(--card)}
 #cl{flex:1;overflow:auto;padding:10px}
