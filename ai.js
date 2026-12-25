@@ -35,7 +35,7 @@ const OWNER_GH='235507127'; // id GitHub của ntnam168-ops
 let isOwner=false,fbAuth;
 function onUser(u){
   isOwner=!!u?.providerData.some(p=>p.providerId==='github.com'&&p.uid===OWNER_GH);
-  addForm.hidden=!isOwner;loginBtn.hidden=isOwner;
+  intro.hidden=note.hidden=keyList.hidden=addForm.hidden=!isOwner;loginBtn.hidden=isOwner;
   drawList();
 }
 async function ownerLogin(){
@@ -124,8 +124,9 @@ function reason(err){
   return (hint+' '+t.slice(0,200)).trim();
 }
 const loginBtn=$('button',{type:'button',textContent:'Chủ web đăng nhập GitHub',onclick:ownerLogin});
-panel.append($('p',{textContent:'Gemini miễn phí của web luôn được dùng trước. Key dưới đây chỉ dùng khi nó hết lượt. Cả hai team dùng chung và ai vào web cũng đọc được, nên chỉ dán key miễn phí.'}),note,keyList,loginBtn,addForm);
-addForm.hidden=true;
+const intro=$('p',{textContent:'Gemini miễn phí của web luôn được dùng trước. Key dưới đây chỉ dùng khi nó hết lượt. Cả hai team dùng chung và ai vào web cũng đọc được, nên chỉ dán key miễn phí.'});
+panel.append(intro,note,keyList,loginBtn,addForm);
+intro.hidden=note.hidden=keyList.hidden=addForm.hidden=true;
 
 /* ---------- Gọi AI, tự chuyển khi hết lượt ---------- */
 // giây còn lại tới nửa đêm giờ Thái Bình Dương (lúc Google reset lượt trong ngày)
@@ -177,15 +178,15 @@ async function ask(system,msgs){
     try{
       const text=await p.run();if(!text)throw Error('trả lời rỗng');
       delete cool[p.id];save('ai-cool',cool);
-      return{text,name:p.name};
+      return{text};
     }catch(e){
       console.warn(p.name,e);errors.push(`${p.name}: ${String(e.message).slice(0,160)}`);
       cool[p.id]=Date.now()+waitFor(e);save('ai-cool',cool);
     }
   }
-  if(errors.length)throw Error('Không AI nào trả lời được.\n'+errors.join('\n'));
+  if(errors.length)throw Error('Không AI nào trả lời được.'+(isOwner?'\n'+errors.join('\n'):' Thử lại sau một lúc nhé.'));
   const next=Math.ceil((Math.min(...all.map(p=>cool[p.id]))-Date.now())/1000);
-  throw Error(`Tất cả AI đang nghỉ, thử lại sau khoảng ${next>3600?Math.ceil(next/3600)+' giờ':next+' giây'}. Có thể thêm key ở ⚙️.`);
+  throw Error(`Tất cả AI đang nghỉ, thử lại sau khoảng ${next>3600?Math.ceil(next/3600)+' giờ':next+' giây'}.${isOwner?' Có thể thêm key ở ⚙️.':''}`);
 }
 
 /* ---------- Dữ liệu của web ---------- */
@@ -254,7 +255,6 @@ form.onsubmit=async e=>{
       // lưu đúng dạng JSON để lần sau AI vẫn trả JSON, kèm các bài đã hiện để hỏi tiếp được
       reply=JSON.stringify({search:j.search,say:j.say,shown:out.map(p=>`${p.contestId}${p.index} ${p.name} (${p.rating})`)});
     }else wait.replaceChildren(res.text.trim());
-    wait.append($('small',{textContent:res.name}));
     history.push({role:'user',content:text},{role:'assistant',content:reply});
   }catch(err){console.error(err);wait.textContent=err.message;input.value=text}
   busy=send.disabled=false;list.scrollTop=list.scrollHeight;
