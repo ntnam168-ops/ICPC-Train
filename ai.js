@@ -11,7 +11,7 @@ const $=(t,p={},...c)=>{const e=Object.assign(document.createElement(t),p);e.app
 document.head.append($('style',{textContent:`
 #ab{position:fixed;right:18px;bottom:82px;width:54px;height:54px;padding:0;border-radius:50%;z-index:15;font-size:26px;background:var(--card);border:1px solid var(--line);box-shadow:0 6px 20px #0004}
 #aw{position:fixed;right:18px;bottom:146px;width:min(390px,calc(100vw - 24px));height:min(520px,calc(100vh - 170px));z-index:16;display:flex;flex-direction:column;background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 40px #0005}
-#aw[hidden],#ab[hidden],#al[hidden],#ak[hidden],#af[hidden]{display:none}
+#aw[hidden],#ab[hidden],#al[hidden],#ak[hidden],#af[hidden],#ak form[hidden],#ak button[hidden]{display:none}
 #ah{display:flex;gap:6px;align-items:center;padding:8px 10px;border-bottom:1px solid var(--line)}#ah b{flex:1}
 #al,#ak{flex:1;overflow:auto;padding:10px}
 .am{margin-bottom:10px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);overflow-wrap:anywhere;white-space:pre-wrap}
@@ -30,6 +30,24 @@ const gear=$('button',{type:'button',title:'API key dự phòng'},'⚙️');
 const win=$('div',{id:'aw',hidden:true},$('div',{id:'ah'},$('b',{textContent:'🤖 Trợ lý AI'}),gear),list,panel,form);
 document.body.append(win,btn);
 
+/* ---------- Chỉ chủ repo được thêm/xoá key (chặn thật nằm ở Rules của Firebase) ---------- */
+const OWNER_GH='235507127'; // id GitHub của ntnam168-ops
+let isOwner=false,fbAuth;
+function onUser(u){
+  isOwner=!!u?.providerData.some(p=>p.providerId==='github.com'&&p.uid===OWNER_GH);
+  addForm.hidden=!isOwner;loginBtn.hidden=isOwner;
+  drawList();
+}
+async function ownerLogin(){
+  // Firebase đã tải sẵn khi mở cài đặt, nên popup không bị trình duyệt chặn
+  if(!fbAuth)return;
+  const {U,auth}=fbAuth;
+  try{const {user}=await U.signInWithPopup(auth,new U.GithubAuthProvider());
+    if(!isOwner)alert('Tài khoản GitHub này không phải chủ web.');
+    else console.log('Firebase UID của chủ web:',user.uid);
+  }catch(e){console.error(e);alert('Chưa đăng nhập được: '+e.code)}
+}
+
 /* ---------- Firebase: app riêng tên "ai" để không đụng tới chat ---------- */
 let fbP;
 function firebase(){
@@ -37,7 +55,10 @@ function firebase(){
     const [A,U,D,C,G]=await Promise.all(['app','auth','database','app-check','ai'].map(n=>import(SDK+n+'.js')));
     const app=A.initializeApp(window.FIREBASE,'ai');
     C.initializeAppCheck(app,{provider:new C.ReCaptchaEnterpriseProvider(SITE_KEY),isTokenAutoRefreshEnabled:true});
-    await U.signInAnonymously(U.getAuth(app));
+    const auth=U.getAuth(app);
+    await auth.authStateReady(); // giữ phiên GitHub đã đăng nhập, không bị ẩn danh ghi đè
+    if(!auth.currentUser)await U.signInAnonymously(auth);
+    fbAuth={U,auth};U.onAuthStateChanged(auth,onUser);
     const db=D.getDatabase(app);
     return{D,db,G,ai:G.getAI(app,{backend:new G.GoogleAIBackend()})};
   })().catch(e=>{fbP=null;throw e});
@@ -61,8 +82,8 @@ function drawList(){
   note.textContent=keyError;
   keyList.replaceChildren(...(keys.length?keys.map((k,i)=>$('div',{className:'k'},
     $('span',{textContent:`${i+1}. ${TYPES[k.type]||k.type} · ${k.model} · …${String(k.key).slice(-4)}`}),
-    $('button',{type:'button',textContent:'↑',title:'Ưu tiên hơn',disabled:!i,onclick:()=>swap(i,i-1)}),
-    $('button',{type:'button',textContent:'✕',title:'Xoá',onclick:()=>confirm('Xoá key này của cả web?')&&removeKey(k.id)}))):[$('div',{textContent:'Chưa có key dự phòng nào.'})]));
+    ...(isOwner?[$('button',{type:'button',textContent:'↑',title:'Ưu tiên hơn',disabled:!i,onclick:()=>swap(i,i-1)}),
+    $('button',{type:'button',textContent:'✕',title:'Xoá',onclick:()=>confirm('Xoá key này của cả web?')&&removeKey(k.id)})]:[]))):[$('div',{textContent:'Chưa có key dự phòng nào.'})]));
 }
 async function removeKey(id){try{const {D,db}=await firebase();await D.remove(D.ref(db,'aiKeys/'+id))}catch{alert('Chưa xoá được.')}}
 async function swap(i,j){
@@ -102,7 +123,9 @@ function reason(err){
   const hint={400:'Key hoặc tên model sai.',401:'Sai API key.',403:'Key không có quyền dùng.',404:'Không có model này.'}[err.status]||'';
   return (hint+' '+t.slice(0,200)).trim();
 }
-panel.append($('p',{textContent:'Gemini miễn phí của web luôn được dùng trước. Key dưới đây chỉ dùng khi nó hết lượt. Cả hai team dùng chung và ai vào web cũng đọc được, nên chỉ dán key miễn phí.'}),note,keyList,addForm);
+const loginBtn=$('button',{type:'button',textContent:'Chủ web đăng nhập GitHub',onclick:ownerLogin});
+panel.append($('p',{textContent:'Gemini miễn phí của web luôn được dùng trước. Key dưới đây chỉ dùng khi nó hết lượt. Cả hai team dùng chung và ai vào web cũng đọc được, nên chỉ dán key miễn phí.'}),note,keyList,loginBtn,addForm);
+addForm.hidden=true;
 
 /* ---------- Gọi AI, tự chuyển khi hết lượt ---------- */
 // giây còn lại tới nửa đêm giờ Thái Bình Dương (lúc Google reset lượt trong ngày)
