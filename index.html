@@ -81,7 +81,8 @@ td:first-child{border-left:4px solid var(--c)}
 .place{width:39px;text-align:center;font-size:24px;font-weight:700;color:var(--mut)}
 #login{max-width:320px;margin:15vh auto;display:grid;gap:10px}nav button{font-weight:700}.t{display:inline-block;border:1px solid var(--line);border-radius:10px;padding:0 7px;margin:1px;font-size:12px;background:var(--card)}.who{opacity:.3}.who.on{opacity:1;background:none;outline:2px solid var(--fg)}.who{background:none;border:0;padding:2px;border-radius:50%}.g3{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-bottom:12px}progress{width:100%;height:14px}
 
-.day{text-align:center;padding:20px 12px}.day h3{font-size:20px}.day.done{background:color-mix(in srgb,#2ea44f 30%,var(--card));border-color:#2ea44f}
+.day{text-align:center;padding:20px 12px}.day h3{font-size:20px}
+.dlog{margin-top:12px}.dlog h3{margin-top:0}.dq{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;background:color-mix(in srgb,#2ea44f 14%,var(--card));border-radius:8px;padding:10px 14px;margin-top:8px}.dq small,.dlog p{color:var(--mut)}.dq time{margin-left:auto;color:#2ea44f;font-weight:700}
 #p-task h2{text-align:center;margin:8px 0}#p-rank .rk:not(.pd){background:var(--card)}
 .mem{display:inline-flex;align-items:center;gap:10px;margin-right:48px}.mem small{margin-left:8px;font-size:14px;word-spacing:8px}
 #p-hist .box{margin-bottom:12px}#p-hist svg{display:block;font-size:11px;fill:var(--mut)}.lg{margin-right:24px}
@@ -288,18 +289,18 @@ function match(ts,pool){
 const acOn=(i,d)=>ACS[i].filter(p=>dayOf(p.t)===d).sort((a,b)=>a.t-b.t);
 const solve=(i,d)=>match(tasks(i,d),acOn(i,d));
 const iso=d=>new Date(d*864e5).toISOString().slice(0,10);
-// đủ 3 lượt trong ngày, tính cả nhiệm vụ đã "Làm mới": xong mục nào thì mục đó sang đề kế tiếp
-function full(i,d){
-  if(solve(i,d).every(q=>q.done))return true;
-  let pool=acOn(i,d),count=0;
-  const round=[0,0,0];
-  while(count<3){
-    const res=match(SLOTS.map(s=>tasks(i,d,round[s])[s]),pool);
-    if(!res.some(q=>q.done))return false;
-    res.forEach((q,s)=>{if(q.done){count++;round[s]++;pool=pool.filter(p=>p.k!==q.hit.k)}});
+// làm xong mục nào thì mục đó tự sang đề kế tiếp; done = các nhiệm vụ đã xong trong ngày, cur = 3 nhiệm vụ đang mở
+function dayLog(i,d,max=Infinity){
+  let pool=acOn(i,d),cur;
+  const round=[0,0,0],done=[];
+  for(;;){
+    cur=match([0,1,2].map(s=>tasks(i,d,round[s])[s]),pool);
+    if(done.length>=max||!cur.some(q=>q.done))return {done,cur};
+    cur.forEach((q,s)=>{if(q.done){done.push(q);round[s]++;pool=pool.filter(p=>p.k!==q.hit.k)}});
   }
-  return true;
 }
+// đủ 3 lượt trong ngày
+const full=(i,d)=>dayLog(i,d,3).done.length>=3;
 function stars(i){
   const saved=new Set(window.HISTORY?.days?.[team[i].h.toLowerCase()]),t=today();
   for(let d=dayOf(Date.parse(CFG.start+'T00:00:00+07:00')/1000);d<=t;d++)if(full(i,d))saved.add(iso(d));
@@ -319,7 +320,11 @@ function dedupe(all){
 }
 const badge=i=>{const s=stars(i);return `<small>⭐${s.n} 🔥${s.run} ${s.n>=100?'🥇':s.n>=30?'🥈':s.n>=7?'🥉':''}</small>`};
 const link=p=>`<a href="https://codeforces.com/contest/${p.contestId}/problem/${p.index}" target="_blank" rel="noopener">${p.contestId}${esc(p.index)} ${esc(p.name)}</a> <span class="r" style="--c:${color(p.rating)}">${p.rating}</span>`;
-const refKey=d=>'ref:'+team[me].h+':'+d;
+function dayRow({n,r,g,hit:p}){
+  const pr={contestId:p.c,index:p.k.slice(String(p.c).length),name:p.n,rating:p.r};
+  const time=new Date(p.t*1000).toLocaleTimeString('vi',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Ho_Chi_Minh'});
+  return `<div class="dq"><span class="r" style="--c:${color(r)}">${r}</span><b>AC 1 bài ${g?esc(g)+' ':''}≥ ${r}</b><small>${n}</small><span>${link(pr)}</span><time>✓ ${time}</time></div>`;
+}
 function weekly(mon){
   const xs=team.map((u,i)=>level(i,mon)),round=x=>Math.round(x/100)*100,clip=r=>Math.max(800,Math.min(3500,r));
   const min=round(Math.min(...xs)),max=round(Math.max(...xs)),lo=clip(min-100),hi=clip(max+300),rand=rng('team'+mon);
@@ -339,13 +344,12 @@ function weekly(mon){
 }
 function showTasks(){
   if(!team.length)return;
-  const d=today(),hist=load(refKey(d),[]),used=new Set(hist.map(h=>h.k)),mine=new Set(ACS[me].map(p=>p.k)),solved=new Set(ACS[me].map(p=>p.n+'|'+p.r));
-  const cur=[0,1,2].map(s=>({...tasks(me,d,hist.filter(h=>h.s===s).length)[s],s}));
-  const res=match(cur,acOn(me,d).filter(p=>!used.has(p.k))),count=hist.length+res.filter(q=>q.done).length;
-  const cards=res.map(q=>{
+  const d=today(),{done,cur}=dayLog(me,d),count=done.length,mine=new Set(ACS[me].map(p=>p.k)),solved=new Set(ACS[me].map(p=>p.n+'|'+p.r));
+  const cards=cur.map(q=>{
     const c=SET.filter(p=>!mine.has(p.contestId+p.index)&&!solved.has(p.name+'|'+p.rating)&&p.rating>=q.r&&p.rating<=q.r+100&&(!q.g||p.tags.includes(q.g))),rand=rng('s'+me+d+q.n+q.r);
-    return `<div class="box day ${q.done?'done':''}"><small>${q.n}</small><h3>AC 1 bài ${q.g?esc(q.g)+' ':''}≥ ${q.r}</h3>${q.done?`<button data-s="${q.s}" data-k="${esc(q.hit.k)}">🔄 Làm mới</button>`:c.length?'Gợi ý: '+link(c[Math.floor(rand()*c.length)]):''}</div>`}).join('');
+    return `<div class="box day"><small>${q.n}</small><h3>AC 1 bài ${q.g?esc(q.g)+' ':''}≥ ${q.r}</h3>${c.length?'Gợi ý: '+link(c[Math.floor(rand()*c.length)]):''}</div>`}).join('');
   $('p-task').innerHTML=`<h2>Nhiệm vụ ngày: ${count}/3${count>=3?' <span class="ok">✓ Hoàn thành</span>':''}</h2><div class="g3">${cards}</div>
+<div class="box dlog"><h3>Đã hoàn thành hôm nay · ${count}</h3>${count?done.sort((a,b)=>b.hit.t-a.hit.t).map(dayRow).join(''):'<p>Chưa có nhiệm vụ nào. AC một bài đạt yêu cầu ở trên là nó hiện ở đây.</p>'}</div>
 ${weekHtml(weekly(d-(d+3)%7))}`;
 }
 // còn lại đến 00:00 thứ Hai (giờ Việt Nam)
@@ -611,7 +615,6 @@ function enter(hash){
 }
 $('login').onsubmit=async e=>{e.preventDefault();const m=window.CONFIG.teams.flatMap(t=>t.members).find(m=>m.handle.toLowerCase()===$('lu').value.trim().toLowerCase()),h=m&&await pw($('lp').value,m.salt);if(m&&h===m.hash)enter(h);else $('lerr').textContent='Sai tên đăng nhập hoặc mật khẩu.'};
 $('out').onclick=()=>{save('session','');location.reload()};
-$('p-task').onclick=e=>{const b=e.target.closest('[data-s]');if(b){const k=refKey(today());save(k,[...load(k,[]),{s:+b.dataset.s,k:b.dataset.k}]);showTasks()}};
 $('p-rank').onclick=e=>{const b=e.target.closest('[data-h]');if(b){location.hash='u-'+b.dataset.h;scrollTo(0,0)}};
 theme();enter(load('session',''));
 </script>
