@@ -4,7 +4,7 @@ const read=f=>fs.readFileSync(f,'utf8'),load=f=>{const window={};new Function('w
 const {teams}=load('config/members.js').CONFIG,old=load('data/history.js').HISTORY,html=read('index.html');
 const line=a=>html.split('\n').find(l=>l.startsWith(a));
 const code=html.slice(html.indexOf('const dayOf='),html.indexOf('const badge='));
-const make=new Function('team','ACS','CFG',[line('const R='),line('const base='),code,'return {solve,today,dayOf,iso,dedupe}'].join('\n'));
+const make=new Function('team','ACS','CFG',[line('const R='),line('const base='),code,'return {full,today,dayOf,iso,dedupe}'].join('\n'));
 const days={...old.days};
 let ok=0;
 
@@ -23,10 +23,10 @@ for(const CFG of teams){
   try{
     const team=CFG.members.map(m=>({h:m.handle})),ACS=[];
     for(const {h} of team)ACS.push(await acsOf(h));
-    const {solve,today,dayOf,iso,dedupe}=make(team,ACS,CFG);
+    const {full,today,dayOf,iso,dedupe}=make(team,ACS,CFG);
     dedupe(ACS);
     team.forEach(({h},i)=>{const key=h.toLowerCase(),set=new Set(days[key]);
-      for(let d=dayOf(Date.parse(CFG.start+'T00:00:00+07:00')/1000);d<=today();d++)if(solve(i,d).every(q=>q.done))set.add(iso(d));
+      for(let d=dayOf(Date.parse(CFG.start+'T00:00:00+07:00')/1000);d<=today();d++)if(full(i,d))set.add(iso(d));
       days[key]=[...set].sort()});
     ok++;
   }catch(e){console.log('::warning::'+CFG.name+': '+e.message)}
