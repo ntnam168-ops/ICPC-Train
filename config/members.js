@@ -42,6 +42,27 @@ window.CONFIG={
      "hash": "bb2aaba08c9713e5393fa25564cdb13658d2ede856df25910d3fc453bc63a2c1"
     }
    ]
+  },
+  {
+   "name": "Team 3",
+   "start": "2026-12-26",
+   "members": [
+    {
+     "handle": "BuzzyBeez",
+     "salt": "5d8e7c98-4d60-4ee6-915b-b4456c81c4df",
+     "hash": "d35fae92180d3d2cbba3ec9aa9c7b2167e5c59475e6022e5ec43e3060a8cea08"
+    },
+    {
+     "handle": "Thanhs",
+     "salt": "7375e605-a186-4f16-8599-bf4d3cb34186",
+     "hash": "3f31fda618a5f8fe8e437b55896f6ec1c13ef7450f43404172e6aac74af1b7f2"
+    },
+    {
+     "handle": "ahihi1234",
+     "salt": "c4440f29-d539-41ba-8822-1bb81aaa3d59",
+     "hash": "31e6a7d838f10dc7e35057e39fccb4c9c540d6300f14e54c140eb4499a953e78"
+    }
+   ]
   }
  ]
 };
