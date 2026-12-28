@@ -247,7 +247,7 @@ async function update(){
     const hs=CFG.members.map(m=>m.handle),users=await api('user.info',{handles:hs.join(';')}),acs=[];
     for(const h of hs){$('status').textContent='Đang tải '+h+'…';acs.push(await sync(h))}
     if(!SET.length)SET=(await api('problemset.problems',{})).problems.filter(p=>p.rating);
-    team=users.map(u=>({h:u.handle,img:u.titlePhoto||u.avatar,rating:u.rating||0}));
+    team=users.map(u=>({h:u.handle,img:u.titlePhoto||u.avatar,img2:u.avatar,rating:u.rating||0}));
     probs=merge(acs);
     ACS=acs.map(a=>Object.entries(a).filter(([,v])=>v[0]<1e5).map(([k,v])=>({k,c:v[0],n:v[2],r:v[3],g:v[4],t:v[5]})));
     dedupe(ACS);
@@ -463,7 +463,18 @@ function drawTeam(){
   $('team').innerHTML=team.map((u,i)=>`<span class="mem">${avatar(u,i)}<b>${name(u)}</b>${badge(i)}</span>`).join('')+'<button>Update</button>';
 }
 
-const avatar=(u,i)=>`<img class="av" style="border:2px solid ${COL[i]}" src="${esc(u.img)}" alt="${esc(u.h)}" title="${esc(u.h)}">`;
+const avatar=(u,i)=>`<img class="av" style="border:2px solid ${COL[i]}" src="${esc(u.img)}" data-alt="${esc(u.img2||'')}" alt="${esc(u.h)}" title="${esc(u.h)}">`;
+// Ảnh lỗi: thử ảnh dự phòng của Codeforces, vẫn lỗi thì hiện chữ cái đầu của handle
+document.addEventListener('error',e=>{
+  const a=e.target;
+  if(a.matches?.('.cm img'))return a.replaceWith(document.createElement('i'));
+  if(!a.matches?.('img.av'))return;
+  const alt=a.dataset.alt;
+  if(alt&&alt!==a.getAttribute('src')){a.dataset.alt='';a.src=alt;return}
+  const s=document.createElement('span');
+  s.className=a.className;s.style.cssText=a.style.cssText;s.title=a.title;s.textContent=a.alt.charAt(0).toUpperCase();
+  a.replaceWith(s);
+},true);
 
 const pool=()=>view<0?probs:probs.filter(p=>p.who.has(view));
 const nameColor=r=>!r?'inherit':r<1200?'#808080':r<1400?'#008000':r<1600?'#03a89e':r<1900?'#3b5bff':r<2100?'#a0a':r<2400?'#ff8c00':'#f00';
