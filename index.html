@@ -22,6 +22,7 @@ input,select,button{font:inherit;color:inherit;background:var(--card);border:1px
 button{cursor:pointer}
 button.on{background:var(--fg);color:var(--card)}
 .av{width:26px;height:26px;border-radius:50%;display:inline-grid;place-items:center;font-size:12px;color:#fff;background:#888;object-fit:cover;vertical-align:middle}
+.rk .av,.pd .av{font-size:24px}#profile .av{font-size:48px}
 .no{background:none;border:1px dashed var(--mut);opacity:.4}
 .scroll{overflow-x:auto}
 #chart{display:flex;min-width:900px;padding-top:8px;font-size:11px;color:var(--mut)}
@@ -169,6 +170,8 @@ td:first-child{border-left:4px solid var(--c)}
 <label>Giao diện <select id="theme"><option value="auto">Theo máy</option><option value="light">Sáng</option><option value="dark">Tối</option></select></label>
 <label>Màu dòng <select id="fill"><option value="full">Cả dòng đậm</option><option value="fade">Nhạt dần</option></select></label>
 <label>Số bài mỗi trang <select id="size"><option>50</option><option selected>100</option><option>200</option></select></label>
+<span>Ảnh đại diện <button type="button" id="avUp">Tải ảnh lên</button> <button type="button" id="avDel">Xoá ảnh</button> <span id="avMsg" role="status"></span></span>
+<input type="file" id="avFile" accept="image/*" hidden>
 </div>
 <form class="box row" id="team"></form>
 <nav class="box row" id="nav"><button data-t="list">Bài tập</button><button data-t="tag">Chủ đề</button><button data-t="task">Nhiệm vụ</button><button data-t="rank">Xếp hạng</button><button data-t="hist">Lịch sử</button></nav>
@@ -247,7 +250,7 @@ async function update(){
     const hs=CFG.members.map(m=>m.handle),users=await api('user.info',{handles:hs.join(';')}),acs=[];
     for(const h of hs){$('status').textContent='Đang tải '+h+'…';acs.push(await sync(h))}
     if(!SET.length)SET=(await api('problemset.problems',{})).problems.filter(p=>p.rating);
-    team=users.map(u=>({h:u.handle,img:u.titlePhoto||u.avatar,img2:u.avatar,rating:u.rating||0}));
+    team=users.map(u=>({h:u.handle,rating:u.rating||0}));
     probs=merge(acs);
     ACS=acs.map(a=>Object.entries(a).filter(([,v])=>v[0]<1e5).map(([k,v])=>({k,c:v[0],n:v[2],r:v[3],g:v[4],t:v[5]})));
     dedupe(ACS);
@@ -463,18 +466,20 @@ function drawTeam(){
   $('team').innerHTML=team.map((u,i)=>`<span class="mem">${avatar(u,i)}<b>${name(u)}</b>${badge(i)}</span>`).join('')+'<button>Update</button>';
 }
 
-const avatar=(u,i)=>`<img class="av" style="border:2px solid ${COL[i]}" src="${esc(u.img)}" data-alt="${esc(u.img2||'')}" alt="${esc(u.h)}" title="${esc(u.h)}">`;
-// Ảnh lỗi: thử ảnh dự phòng của Codeforces, vẫn lỗi thì hiện chữ cái đầu của handle
-document.addEventListener('error',e=>{
-  const a=e.target;
-  if(a.matches?.('.cm img'))return a.replaceWith(document.createElement('i'));
-  if(!a.matches?.('img.av'))return;
-  const alt=a.dataset.alt;
-  if(alt&&alt!==a.getAttribute('src')){a.dataset.alt='';a.src=alt;return}
-  const s=document.createElement('span');
-  s.className=a.className;s.style.cssText=a.style.cssText;s.title=a.title;s.textContent=a.alt.charAt(0).toUpperCase();
-  a.replaceWith(s);
-},true);
+// Ảnh đại diện do mỗi người tự tải lên (lưu ở Firebase, xem chat.js). Chưa có ảnh thì hiện chữ cái đầu của handle
+let AVATARS=load('avatars',{});
+const avKey=h=>String(h).toLowerCase().replace(/[.#$\[\]\/]/g,'_');
+const avSrc=h=>{const v=AVATARS[avKey(h)];return /^data:image\/jpeg;base64,[\w+/=]+$/.test(v)?v:''};
+function avatar(u,i){
+  const src=avSrc(u.h),a=`class="av" data-av="${i}" style="border:2px solid ${COL[i]}" title="${esc(u.h)}"`;
+  return src?`<img ${a} src="${src}" alt="${esc(u.h)}">`:`<span ${a}>${esc(u.h.charAt(0).toUpperCase())}</span>`;
+}
+function setAvatars(v){
+  AVATARS=v||{};save('avatars',AVATARS);
+  document.querySelectorAll('[data-av]').forEach(e=>{const i=+e.dataset.av;if(team[i])e.outerHTML=avatar(team[i],i)});
+}
+// Ảnh trong chat bị lỗi thì thay bằng ô trống
+document.addEventListener('error',e=>{if(e.target.matches?.('.cm img'))e.target.replaceWith(document.createElement('i'))},true);
 
 const pool=()=>view<0?probs:probs.filter(p=>p.who.has(view));
 const nameColor=r=>!r?'inherit':r<1200?'#808080':r<1400?'#008000':r<1600?'#03a89e':r<1900?'#3b5bff':r<2100?'#a0a':r<2400?'#ff8c00':'#f00';

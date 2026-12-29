@@ -17,7 +17,7 @@ const css=$('style',{textContent:`
 #cw[hidden],#cb[hidden],#cs[hidden]{display:none}
 #ct{display:flex;gap:6px;padding:8px;border-bottom:1px solid var(--line)}#ct button{flex:1}#ct .on{background:var(--fg);color:var(--card)}
 #cl{flex:1;overflow:auto;padding:10px}
-.cm{display:flex;gap:8px;margin-bottom:8px;padding:4px;border-radius:8px}.cm img,.cm i{width:28px;height:28px;border-radius:50%;background:var(--line);flex:none}
+.cm{display:flex;gap:8px;margin-bottom:8px;padding:4px;border-radius:8px}.cm img,.cm i{width:28px;height:28px;border-radius:50%;background:var(--line);flex:none;object-fit:cover;display:grid;place-items:center;font-style:normal;font-size:12px}
 .cm div{min-width:0;overflow-wrap:anywhere;white-space:pre-wrap}.cm small{color:var(--mut);margin-left:6px}.cm.hit{background:#f5b30033}.cm a,.at{color:var(--blue)}.at{font-weight:700}
 #cs{display:flex;flex-wrap:wrap;gap:4px;padding:6px 8px 0}
 #cf{display:flex;gap:6px;padding:8px}#ci{flex:1;min-width:0}`});
@@ -62,7 +62,7 @@ function draw(){
   btn.replaceChildren('💬',...(all.length?[$('b',{textContent:(at?'@ ':'')+all.length})]:[]));
   const tab=(t,r)=>$('button',{type:'button',className:room===r?'on':'',textContent:t+count(un(r)),onclick:()=>{room=r;sug.hidden=true;draw()}});
   tabs.replaceChildren(tab('Team','team'),tab('Chung','all'));
-  list.replaceChildren(...data[room].map(m=>$('div',{className:'cm'+(hit(m)?' hit':'')},/^https:\/\//.test(m.img)?$('img',{src:m.img,alt:''}):$('i'),$('div',{},$('b',{textContent:m.name}),$('small',{textContent:new Date(m.ts).toLocaleTimeString('vi',{hour:'2-digit',minute:'2-digit'})}),$('br'),...rich(m.text)))));
+  list.replaceChildren(...data[room].map(m=>$('div',{className:'cm'+(hit(m)?' hit':'')},avSrc(m.name)?$('img',{src:avSrc(m.name),alt:''}):$('i',{textContent:m.name.charAt(0).toUpperCase()}),$('div',{},$('b',{textContent:m.name}),$('small',{textContent:new Date(m.ts).toLocaleTimeString('vi',{hour:'2-digit',minute:'2-digit'})}),$('br'),...rich(m.text)))));
   list.scrollTop=list.scrollHeight;
 }
 
@@ -78,7 +78,7 @@ input.oninput=suggest;
 input.onkeydown=e=>{if(e.key==='Tab'&&!sug.hidden){e.preventDefault();sug.firstChild.click()}if(e.key==='Escape')sug.hidden=true};
 
 form.onsubmit=async e=>{e.preventDefault();const text=input.value.trim();if(!text||!store)return;input.value='';sug.hidden=true;
-  try{await store.send(room,{name:handle,img:team[me]?.img||'',text})}catch{input.value=text;alert('Chưa gửi được tin, thử lại nhé.')}};
+  try{await store.send(room,{name:handle,img:'',text})}catch{input.value=text;alert('Chưa gửi được tin, thử lại nhé.')}};
 btn.onclick=()=>{win.hidden=!win.hidden;if(!win.hidden){window.Notification&&Notification.permission==='default'&&Notification.requestPermission();input.focus()}draw()};
 window.addEventListener('pointerdown',e=>{const p=e.composedPath();if(!win.hidden&&!p.includes(win)&&!p.includes(btn)){win.hidden=true;draw()}},true);
 document.addEventListener('visibilitychange',()=>started&&draw());
@@ -97,6 +97,53 @@ async function start(){
 // hiện nút chat sau khi đăng nhập
 const main=document.querySelector('main'),check=()=>{const ok=!main.hidden&&CFG&&me>=0;btn.hidden=!ok;if(!ok)win.hidden=true;else if(!started)start()};
 new MutationObserver(check).observe(main,{attributes:true,attributeFilter:['hidden']});check();
+})();
+
+// Ảnh đại diện: lưu tại avatars/<handle> trên Firebase, mỗi người chỉ đổi được ảnh của tài khoản đang đăng nhập
+(()=>{
+const el=id=>document.getElementById(id),main=document.querySelector('main'),say=t=>el('avMsg').textContent=t;
+let fb;
+const connect=()=>fb??=(async()=>{
+  const u='https://www.gstatic.com/firebasejs/10.12.2/firebase-';
+  const [A,U,D]=await Promise.all(['app','auth','database'].map(n=>import(u+n+'.js')));
+  const app=A.initializeApp(window.FIREBASE,'avatar');
+  await U.signInAnonymously(U.getAuth(app));
+  return {D,db:D.getDatabase(app)};
+})().catch(e=>{fb=undefined;throw e});
+
+// cắt vuông ở giữa, thu về 256×256 để nhẹ
+async function shrink(file){
+  const img=await createImageBitmap(file),n=Math.min(img.width,img.height),c=document.createElement('canvas'),x=c.getContext('2d');
+  c.width=c.height=256;x.fillStyle='#fff';x.fillRect(0,0,256,256);
+  x.drawImage(img,(img.width-n)/2,(img.height-n)/2,n,n,0,0,256,256);
+  return c.toDataURL('image/jpeg',.85);
+}
+async function write(value){
+  say('Đang lưu…');
+  try{
+    const {D,db}=await connect();
+    await D.set(D.ref(db,'avatars/'+avKey(CFG.members[me].handle)),value);
+    say(value?'Đã đổi ảnh.':'Đã xoá ảnh.');
+  }catch(e){console.error(e);say(/permission/i.test(e.message)?'Firebase chưa cho phép ghi vào avatars (cần sửa Rules).':'Chưa lưu được, thử lại nhé.')}
+}
+el('avUp').onclick=()=>el('avFile').click();
+el('avDel').onclick=()=>write(null);
+el('avFile').onchange=async e=>{
+  const file=e.target.files[0];e.target.value='';if(!file)return;
+  let url;
+  try{url=await shrink(file)}catch{say('Không đọc được ảnh này, hãy chọn file JPG hoặc PNG.');return}
+  write(url);
+};
+// bấm vào ảnh của chính mình ở thanh team cũng mở hộp chọn ảnh
+el('team').addEventListener('click',e=>{if(e.target.closest('[data-av]')?.dataset.av==me)el('avFile').click()});
+
+let started=false;
+const start=async()=>{
+  if(started||main.hidden)return;started=true;
+  try{const {D,db}=await connect();D.onValue(D.ref(db,'avatars'),s=>setAvatars(s.val()),e=>console.error(e))}
+  catch(e){console.error(e);started=false}
+};
+new MutationObserver(start).observe(main,{attributes:true,attributeFilter:['hidden']});start();
 })();
 
 // Tự cập nhật: 2 phút hỏi version.txt một lần. Có bản mới thì tab đang ẩn tự tải lại, tab đang xem hiện nút.
