@@ -27,7 +27,7 @@ window.CONFIG={
    "start": "2026-12-24",
    "members": [
     {
-     "handle": "tuyen.n.v",
+     "handle": "Tuyendo12A8",
      "salt": "ead51496-c85e-4df7-af13-1f4cdb472feb",
      "hash": "c57cb638ffa2ff1c66492558b7fac6459fc8fe5059c9936f5004d9ed23659624"
     },
