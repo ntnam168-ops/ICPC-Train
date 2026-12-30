@@ -467,7 +467,7 @@ function show(t){
   if(t==='tag')showTags();if(t==='task')showTasks();if(t==='rank')showStand();if(t==='hist')showHist();
 }
 function drawTeam(){
-  $('team').innerHTML=team.map((u,i)=>`<span class="mem">${avatar(u,i)}<b>${name(u)}</b>${badge(i)}</span>`).join('')+'<button>Update</button>';
+  $('team').innerHTML=team.map((u,i)=>`<span class="mem">${avatar(u,i)}<b>${name(u)}</b>${badge(i)}</span>`).join('')+'<button>Update</button><button type="button" id="orz" aria-haspopup="dialog">Orz</button>';
 }
 
 // Ảnh đại diện do mỗi người tự tải lên (lưu ở Firebase, xem chat.js). Chưa có ảnh thì hiện chữ cái đầu của handle
@@ -781,6 +781,81 @@ const sc=add('');sc.id='fx-scroll';
 addEventListener('scroll',()=>sc.style.transform=`scaleX(${scrollY/Math.max(1,document.documentElement.scrollHeight-innerHeight)})`,{passive:true});
 
 sections('fx-up');
+})();
+</script>
+<!-- ===== BẢNG ORZ (nút Orz) ===== -->
+<style>
+#orz{margin-left:auto;min-width:64px;font-weight:700;background:var(--fg);color:var(--card);border-color:var(--fg)}
+#orzbox{position:absolute;z-index:40;width:350px;max-width:calc(100vw - 16px);box-sizing:border-box;padding:12px 10px;background:var(--card);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 28px #0003}
+#orzbox h2{margin:0 0 10px;text-align:center;font-size:19px;letter-spacing:2px}
+#orzbox>p{margin:0 0 6px;font-size:11px}
+#orzlist{position:relative;display:flex;flex-direction:column;gap:4px;overflow-y:auto;overscroll-behavior:contain}
+.orzr{display:flex;flex:none;align-items:center;gap:10px;padding:5px 10px;border-radius:8px;background:color-mix(in srgb,var(--fg) 6%,var(--card))}
+.orzr.o1,.orzr.o2,.orzr.o3{color:#1c2027}
+.orzr.o1{background:linear-gradient(100deg,#ffe58a,#ffc93c)}
+.orzr.o2{background:linear-gradient(100deg,#eef1f5,#c3cbd6)}
+.orzr.o3{background:linear-gradient(100deg,#f5c196,#dd8f55)}
+.orzr .place{width:26px;font-size:13px;color:inherit}
+.orzr .medal{width:26px;text-align:center;font-size:20px}
+.orzr .n{flex:1;min-width:0;font-weight:700;font-size:13px;overflow-wrap:anywhere}
+.orzr small{display:block;font-weight:400;font-size:11px}
+.orzr em{margin-left:6px;padding:0 6px;border-radius:4px;background:#1c2027;color:#fff;font-style:normal;font-size:10px}
+</style>
+<script>
+(()=>{
+const mem={},fresh={};
+let box=null,loading=false,failed=false;
+const cached=h=>mem[h]||load('ac2:'+h.toLowerCase(),null)?.ac;
+// Gộp mọi người trong file config, tính điểm giống bảng xếp hạng của từng team
+function rows(){
+  return window.CONFIG.teams.flatMap(t=>{
+    const acs=t.members.map(m=>cached(m.handle)),all=merge(acs.map(a=>a||{}));
+    return t.members.map((m,i)=>{
+      const mine=all.filter(p=>p.who.has(i));
+      return {h:m.handle,col:COL[i],has:!!acs[i],total:mine.length,score:Math.round(mine.reduce((s,p)=>s+points(p),0))};
+    });
+  }).sort((a,b)=>b.has-a.has||b.score-a.score);
+}
+function draw(){
+  if(!box)return;
+  const old=box.querySelector('#orzlist'),top=old?old.scrollTop:0;
+  box.innerHTML=`<h2>RANKING</h2><p>Điểm mỗi bài = (rating / 800)³ × 10${failed?' · Chưa tải được hết dữ liệu':''}</p><div id="orzlist">${rows().map((x,k)=>{
+    const src=avSrc(x.h),a=`class="av" style="border:2px solid ${x.col}"`;
+    return `<div class="orzr o${k+1}">${k<3?`<span class="medal">${['🥇','🥈','🥉'][k]}</span>`:`<span class="place">${k+1}</span>`}${src?`<img ${a} src="${src}" alt="">`:`<span ${a}>${esc(x.h[0].toUpperCase())}</span>`}<span class="n">${esc(x.h)}${k===0&&x.has?'<em>Orz</em>':''}<small>${x.has?x.total:'…'} bài AC</small></span><b>${x.has?x.score.toLocaleString('vi'):'…'}</b></div>`}).join('')}</div>`;
+  // Chỉ hiện tối đa 6 người, nhiều hơn thì cuộn
+  const list=box.querySelector('#orzlist'),r=list.children;
+  if(r.length>6)list.style.maxHeight=r[5].offsetTop+r[5].offsetHeight+'px';
+  list.scrollTop=top;
+}
+// Tải bài AC của mọi người (kể cả team khác), mỗi người tối đa 5 phút một lần
+async function refresh(){
+  if(loading)return;loading=true;failed=false;
+  while(busy)await new Promise(r=>setTimeout(r,500));
+  for(const m of window.CONFIG.teams.flatMap(t=>t.members)){
+    const h=m.handle;
+    if(Date.now()-(fresh[h]||0)<3e5)continue;
+    try{mem[h]=await sync(h);fresh[h]=Date.now();draw()}catch{failed=true}
+  }
+  loading=false;draw();
+}
+const close=()=>{box?.remove();box=null};
+function open(btn){
+  box=document.createElement('div');box.id='orzbox';box.setAttribute('role','dialog');box.setAttribute('aria-label','Ranking');
+  document.body.append(box);
+  const b=btn.getBoundingClientRect();
+  box.style.top=b.bottom+scrollY+8+'px';
+  box.style.left=Math.max(8,b.right+scrollX-box.offsetWidth)+'px';
+  draw();refresh();
+}
+// Bấm ra ngoài bảng thì đóng
+document.addEventListener('click',e=>{
+  const btn=e.target.closest('#orz');
+  if(btn)box?close():open(btn);
+  else if(box&&!e.composedPath().includes(box))close();
+},true);
+addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+addEventListener('hashchange',close);
+addEventListener('resize',close);
 })();
 </script>
 <script src="chat.js"></script>
