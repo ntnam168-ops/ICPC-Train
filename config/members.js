@@ -32,7 +32,7 @@ window.CONFIG={
      "hash": "c57cb638ffa2ff1c66492558b7fac6459fc8fe5059c9936f5004d9ed23659624"
     },
     {
-     "handle": "nomious",
+     "handle": "illuzyon",
      "salt": "5c74b384-6d7f-4be3-a7e8-df3f61dec9ea",
      "hash": "0dad545446452bd62975191b0b7a21c830e350d72abe57504800dabbb5e7c31e"
     },
