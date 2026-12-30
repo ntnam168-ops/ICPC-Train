@@ -6,7 +6,7 @@ window.CONFIG={
    "start": "2026-12-24",
    "members": [
     {
-     "handle": "Lasnuz",
+     "handle": "Xorange",
      "salt": "767eea932ecd46a2270b8664f677be79",
      "hash": "fe0a53976ca732d8b8c2a7df4e2e16a6a25e9f401f858302d2a6d56a92420c4c"
     },
