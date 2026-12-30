@@ -11,7 +11,7 @@ window.CONFIG={
      "hash": "fe0a53976ca732d8b8c2a7df4e2e16a6a25e9f401f858302d2a6d56a92420c4c"
     },
     {
-     "handle": "seasdog",
+     "handle": "planar",
      "salt": "9604e16cc55420c0506673d09d84dcfe",
      "hash": "9acd79405ecadb8bce935b84f0567ce2ff15650d5b86c0430b802a498d3449ef"
     },
