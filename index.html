@@ -406,8 +406,8 @@ function lineChart(title,weeks,series,rating,W){
 const avg=l=>{const r=l.filter(p=>p.r);return r.length?Math.round(r.reduce((s,p)=>s+p.r,0)/r.length):null};
 // mỗi chấm cộng dồn toàn bộ bài AC tính đến cuối tuần đó (tuần hiện tại: đến hôm nay)
 const endOf=w=>Math.min(w+6,today()),upTo=(i,w)=>{const e=endOf(w);return ACS[i].filter(p=>dayOf(p.t)<=e)};
-// rating trung bình = trung bình rating của min(50, x) bài gần nhất tính đến thời điểm đó (x = tổng số bài đã làm tại thời điểm đó)
-const recent=(i,w)=>{const list=upTo(i,w).sort((a,b)=>a.t-b.t);return list.slice(-Math.min(50,list.length))};
+// rating trung bình: lấy tối đa 50 bài AC gần nhất có rating (tính đến thời điểm đó), chỉ tính 70% bài khó nhất (đủ 50 bài thì là 35)
+const recent=(i,w)=>{const list=upTo(i,w).filter(p=>p.r).sort((a,b)=>a.t-b.t).slice(-50);return list.sort((a,b)=>b.r-a.r).slice(0,Math.ceil(list.length*7/10))};
 const METRICS=[['Rating trung bình các bài gần đây',(i,w)=>avg(recent(i,w)),true],['Tổng điểm kiếm được',(i,w)=>Math.round(upTo(i,w).reduce((s,p)=>s+base(p.r),0))],['Tổng số bài AC',(i,w)=>upTo(i,w).length]];
 function drawCharts(){
   const W=$('charts').clientWidth-26;
