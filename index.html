@@ -250,6 +250,7 @@ async function update(){
     const hs=CFG.members.map(m=>m.handle),users=await api('user.info',{handles:hs.join(';')}),acs=[];
     for(const h of hs){$('status').textContent='Đang tải '+h+'…';acs.push(await sync(h))}
     if(!SET.length)SET=(await api('problemset.problems',{})).problems.filter(p=>p.rating);
+    if(HOME){me=HOME.me;HOME=null}
     team=users.map(u=>({h:u.handle,rating:u.rating||0}));
     probs=merge(acs);
     ACS=acs.map(a=>Object.entries(a).filter(([,v])=>v[0]<1e5).map(([k,v])=>({k,c:v[0],n:v[2],r:v[3],g:v[4],t:v[5]})));
@@ -523,14 +524,41 @@ ${standings().map((x,k)=>`<button type="button" class="rk" data-h="${esc(x.u.h)}
   $('rank').hidden=false;
 }
 
+// Xem trang cá nhân người team khác: tạm thay dữ liệu bằng team của họ, HOME giữ team của mình
+let HOME=null;
+const inTeam=(t,h)=>t.members.some(m=>m.handle.toLowerCase()===h);
+async function guest(h,t){
+  const hash=location.hash;
+  try{
+    const acs=[];
+    for(const m of t.members)acs.push(load('ac2:'+m.handle.toLowerCase(),null)?.ac||await sync(m.handle));
+    const users=await api('user.info',{handles:t.members.map(m=>m.handle).join(';')}).catch(()=>t.members.map(m=>({handle:m.handle})));
+    if(location.hash!==hash||HOME)return; // đã chuyển sang trang khác trong lúc tải
+    HOME={team,probs,ACS,me};me=-1;
+    team=users.map(u=>({h:u.handle,rating:u.rating||0}));
+    probs=merge(acs);
+    ACS=acs.map(a=>Object.entries(a).filter(([,v])=>v[0]<1e5).map(([k,v])=>({k,c:v[0],n:v[2],r:v[3],g:v[4],t:v[5]})));
+    dedupe(ACS);
+    paint(team.findIndex(u=>u.h.toLowerCase()===h));
+  }catch(e){$('status').textContent='Không tải được: '+e.message}
+}
 function route(){
-  view=team.findIndex(u=>'#u-'+u.h===location.hash);
+  if(HOME){({team,probs,ACS,me}=HOME);HOME=null;drawTeam()}
+  const h=location.hash.startsWith('#u-')?location.hash.slice(3).toLowerCase():'';
+  const i=team.findIndex(u=>u.h.toLowerCase()===h);
+  paint(i);
+  const t=h&&i<0&&SET.length&&window.CONFIG.teams.find(t=>inTeam(t,h));
+  if(t)guest(h,t);
+}
+function paint(v){
+  view=v;sel.clear();need=0;
+  document.body.classList.toggle('guest',!!HOME);
   $('team').hidden=view>=0;$('profile').hidden=view<0;$('rank').hidden=true;
   if(view>=0){
     const all=standings(),k=all.findIndex(x=>x.i===view),x=all[k];
     $('profile').innerHTML=`${avatar(x.u,view)}<div><h2>${name(x.u)}</h2>${medal(k)}<br>${x.score.toLocaleString('vi')} điểm · ${x.total} bài AC · khó nhất ${x.max||'?'} <button type="button" id="detailBtn">Chi tiết</button></div><a class="cf" href="https://codeforces.com/profile/${encodeURIComponent(x.u.h)}" target="_blank" rel="noopener">Xem trên Codeforces</a><button type="button" id="back">← Trang team</button>`;
   }
-  $('hide').parentElement.hidden=view===me;$('nav').hidden=view>=0;
+  $('hide').parentElement.hidden=view===me||me<0;$('nav').hidden=view>=0;
   page=0;chart();render();show(view>=0?'list':tab);
 }
 
@@ -791,6 +819,9 @@ sections('fx-up');
 #orzbox>p{margin:0 0 6px;font-size:11px}
 #orzlist{position:relative;display:flex;flex-direction:column;gap:4px;overflow-y:auto;overscroll-behavior:contain}
 .orzr{display:flex;flex:none;align-items:center;gap:10px;padding:5px 10px;border-radius:8px;background:color-mix(in srgb,var(--fg) 6%,var(--card))}
+a.orzr{color:inherit;text-decoration:none}
+a.orzr:hover{filter:brightness(.94)}
+body.guest #ab,body.guest #aw{display:none!important}
 .orzr.o1,.orzr.o2,.orzr.o3{color:#1c2027}
 .orzr.o1{background:linear-gradient(100deg,#ffe58a,#ffc93c)}
 .orzr.o2{background:linear-gradient(100deg,#eef1f5,#c3cbd6)}
@@ -821,7 +852,7 @@ function draw(){
   const old=box.querySelector('#orzlist'),top=old?old.scrollTop:0;
   box.innerHTML=`<h2>RANKING</h2><p>Điểm mỗi bài = (rating / 800)³ × 10${failed?' · Chưa tải được hết dữ liệu':''}</p><div id="orzlist">${rows().map((x,k)=>{
     const src=avSrc(x.h),a=`class="av" style="border:2px solid ${x.col}"`;
-    return `<div class="orzr o${k+1}">${k<3?`<span class="medal">${['🥇','🥈','🥉'][k]}</span>`:`<span class="place">${k+1}</span>`}${src?`<img ${a} src="${src}" alt="">`:`<span ${a}>${esc(x.h[0].toUpperCase())}</span>`}<span class="n">${esc(x.h)}${k===0&&x.has?'<em>Orz</em>':''}<small>${x.has?x.total:'…'} bài AC</small></span><b>${x.has?x.score.toLocaleString('vi'):'…'}</b></div>`}).join('')}</div>`;
+    return `<a href="#u-${esc(x.h)}" class="orzr o${k+1}">${k<3?`<span class="medal">${['🥇','🥈','🥉'][k]}</span>`:`<span class="place">${k+1}</span>`}${src?`<img ${a} src="${src}" alt="">`:`<span ${a}>${esc(x.h[0].toUpperCase())}</span>`}<span class="n">${esc(x.h)}${k===0&&x.has?'<em>Orz</em>':''}<small>${x.has?x.total:'…'} bài AC</small></span><b>${x.has?x.score.toLocaleString('vi'):'…'}</b></a>`}).join('')}</div>`;
   // Chỉ hiện tối đa 6 người, nhiều hơn thì cuộn
   const list=box.querySelector('#orzlist'),r=list.children;
   if(r.length>6)list.style.maxHeight=r[5].offsetTop+r[5].offsetHeight+'px';
