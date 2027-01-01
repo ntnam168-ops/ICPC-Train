@@ -326,7 +326,7 @@ function dedupe(all){
     for(const p of list){const k=alias[p.k]||p.k,q=m.get(k);if(q)q.t=Math.min(q.t,p.t);else m.set(k,{...p,k})}
     all[i]=[...m.values()]});
 }
-const badge=i=>{const s=stars(i);return `<small>⭐${s.n} 🔥${s.run} ${s.n>=100?'🥇':s.n>=30?'🥈':s.n>=7?'🥉':''}</small>`};
+const badge=i=>`<small>⭐${stars(i).n}</small>`;
 const link=p=>`<a href="https://codeforces.com/contest/${p.contestId}/problem/${p.index}" target="_blank" rel="noopener">${p.contestId}${esc(p.index)} ${esc(p.name)}</a> <span class="r" style="--c:${color(p.rating)}">${p.rating}</span>`;
 function dayRow({n,r,g,hit:p}){
   const pr={contestId:p.c,index:p.k.slice(String(p.c).length),name:p.n,rating:p.r};
